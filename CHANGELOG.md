@@ -6,6 +6,10 @@
 
 ## [未发布]
 
+### 持续集成
+
+- **新增第二路 pr-agent 评审 `pr-agent-claude`,与 DeepSeek 那一路交叉验证**:维护者决定在 `pr-agent`(DeepSeek V4.1 Flash)之外再加一路 Claude Haiku 5.5(`reasoning_effort: xhigh`),走组织级 secret `CLAUDE_API_KEY_FOR_PR_REVIEW`,按量计费。它调用同一个中央 `pr-agent.yml`(按 commit SHA 引用),**所有 base 都跑**,`feature/*` 子 PR 也有;只发评论,不改 PR 正文(`branch-gate` 与 `contract-guard` 要读正文里的 `contract-impact`)、不打标签,每次推送发新评论。检查名 `pr-agent-claude / pr-agent`,不是必需检查。现有 `pr-agent` 仍只在 PR → `dev` 时运行;此后升级中央版本由三个调用方一起改 SHA 变成四个。(#83)
+
 ## [1.6.1] — 2026-11-07
 
 > 版本号由 1.6.0 升至 **1.6.1**(patch:插件代码只有修复,没有新功能,其余是发版 / 评审工具链改动;唯一真源
