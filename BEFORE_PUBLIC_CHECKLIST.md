@@ -66,6 +66,10 @@
 >
 > 2026-12-06 补记（三）：上述三条中央可复用 workflow 的引用改钉到 `5d411aa54da0f04eb7fd0ded19e804b79c1d7dde`（注释 `# v1.3.4`），同样是 40 位 commit SHA；
 > 上一条里的 `07053791…`（`# v1.3.3`）不再被本仓引用。
+>
+> 2026-12-06 补记（四）：新增第四个调用这条中央可复用 workflow 的文件 `pr-agent-claude.yml`（Claude Haiku 5.5 交叉评审，
+> 调用 `pr-agent.yml`），同样钉到 `5d411aa54da0f04eb7fd0ded19e804b79c1d7dde`（注释 `# v1.3.4`），是 40 位 commit SHA；
+> 没有新增第三方 action。此后改钉中央版本要四处一起改。
 
 口径说明：
 
