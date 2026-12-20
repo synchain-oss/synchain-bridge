@@ -409,10 +409,11 @@
                     Synchain Bridge
                   </div>
                   <div
+                    class="vb-eyebrow"
+                    data-t="tagline"
                     style="
-                      font-family: var(--ff-mono);
+                      --vb-track-zh: 0.2em;
                       font-size: 8.5px;
-                      letter-spacing: 0.2em;
                       color: #6a6a74;
                       margin-top: 2px;
                     "
@@ -441,12 +442,12 @@
                   data-lang="zh"
                   aria-label="中文"
                   aria-pressed="true"
+                  class="vb-lang"
                   style="
                     padding: 5px 9px;
                     border-radius: 999px;
                     border: none;
                     cursor: pointer;
-                    font-family: var(--ff-mono);
                     font-size: 9.5px;
                     letter-spacing: 0.04em;
                     transition:
@@ -462,12 +463,12 @@
                   data-lang="en"
                   aria-label="English"
                   aria-pressed="false"
+                  class="vb-lang"
                   style="
                     padding: 5px 9px;
                     border-radius: 999px;
                     border: none;
                     cursor: pointer;
-                    font-family: var(--ff-mono);
                     font-size: 9.5px;
                     letter-spacing: 0.04em;
                     transition:
@@ -483,12 +484,12 @@
                   data-lang="fr"
                   aria-label="Français"
                   aria-pressed="false"
+                  class="vb-lang"
                   style="
                     padding: 5px 9px;
                     border-radius: 999px;
                     border: none;
                     cursor: pointer;
-                    font-family: var(--ff-mono);
                     font-size: 9.5px;
                     letter-spacing: 0.04em;
                     transition:
@@ -539,24 +540,16 @@
                 ></span>
                 <span
                   data-status-text
-                  style="
-                    font-family: var(--ff-mono);
-                    font-size: 10px;
-                    letter-spacing: 0.14em;
-                    color: #2c2c2e;
-                  "
+                  class="vb-status-text"
+                  style="font-size: 10px; color: #2c2c2e"
                   >离线</span
                 >
               </div>
               <div style="display: flex; align-items: baseline; gap: 7px">
                 <span
                   data-t="clients"
-                  style="
-                    font-family: var(--ff-mono);
-                    font-size: 9px;
-                    letter-spacing: 0.14em;
-                    color: #6a6a74;
-                  "
+                  class="vb-eyebrow"
+                  style="--vb-track-zh: 0.14em; font-size: 9px; color: #6a6a74"
                   >客户端</span
                 >
                 <span
@@ -586,12 +579,8 @@
               >
                 <span
                   data-t="level"
-                  style="
-                    font-family: var(--ff-mono);
-                    font-size: 9.5px;
-                    letter-spacing: 0.2em;
-                    color: #6a6a74;
-                  "
+                  class="vb-eyebrow"
+                  style="--vb-track-zh: 0.2em; font-size: 9.5px; color: #6a6a74"
                   >电平</span
                 >
                 <span
@@ -651,10 +640,10 @@
                 </div>
                 <div
                   data-t="sampleRate"
+                  class="vb-eyebrow"
                   style="
-                    font-family: var(--ff-mono);
+                    --vb-track-zh: 0.1em;
                     font-size: 7.5px;
-                    letter-spacing: 0.1em;
                     color: #6a6a74;
                     margin-top: 7px;
                   "
@@ -676,8 +665,8 @@
                 >
                   <span
                     data-channels
+                    class="vb-headline"
                     style="
-                      font-family: var(--ff-grotesk);
                       font-weight: 600;
                       font-size: 15px;
                       color: #21212a;
@@ -688,10 +677,10 @@
                 </div>
                 <div
                   data-t="channels"
+                  class="vb-eyebrow"
                   style="
-                    font-family: var(--ff-mono);
+                    --vb-track-zh: 0.1em;
                     font-size: 7.5px;
-                    letter-spacing: 0.1em;
                     color: #6a6a74;
                     margin-top: 7px;
                   "
@@ -734,10 +723,10 @@
                 </div>
                 <div
                   data-t="latency"
+                  class="vb-eyebrow"
                   style="
-                    font-family: var(--ff-mono);
+                    --vb-track-zh: 0.1em;
                     font-size: 7.5px;
-                    letter-spacing: 0.1em;
                     color: #6a6a74;
                     margin-top: 7px;
                   "
@@ -751,10 +740,10 @@
             <div>
               <div
                 data-t="localPort"
+                class="vb-eyebrow"
                 style="
-                  font-family: var(--ff-mono);
+                  --vb-track-zh: 0.2em;
                   font-size: 9px;
-                  letter-spacing: 0.2em;
                   color: #6a6a74;
                   margin-bottom: 9px;
                 "
@@ -821,12 +810,8 @@
               >
                 <span
                   data-t="master"
-                  style="
-                    font-family: var(--ff-mono);
-                    font-size: 9px;
-                    letter-spacing: 0.2em;
-                    color: #6a6a74;
-                  "
+                  class="vb-eyebrow"
+                  style="--vb-track-zh: 0.2em; font-size: 9px; color: #6a6a74"
                   >主控音量</span
                 >
                 <span
@@ -854,6 +839,7 @@
             <button
               data-cta
               data-glow="1"
+              class="vb-headline"
               style="
                 position: relative;
                 overflow: hidden;
@@ -865,7 +851,6 @@
                 padding: 17px;
                 border-radius: 15px;
                 cursor: pointer;
-                font-family: var(--ff-grotesk);
                 font-weight: 600;
                 font-size: 15px;
                 letter-spacing: 0.01em;
@@ -941,15 +926,14 @@
             >
               <span
                 data-hint
+                class="vb-hint"
                 style="
                   flex: 1;
                   min-width: 0;
                   overflow: hidden;
                   text-overflow: ellipsis;
                   white-space: nowrap;
-                  font-family: var(--ff-mono);
                   font-size: 8.5px;
-                  letter-spacing: 0.05em;
                   color: #7a7a84;
                 "
                 >待机 · 等待开始传输</span
@@ -972,12 +956,8 @@
                 </select>
                 <span
                   data-version
-                  style="
-                    font-family: var(--ff-mono);
-                    font-size: 8.5px;
-                    letter-spacing: 0.06em;
-                    color: #8a8a93;
-                  "
+                  class="vb-version"
+                  style="font-size: 8.5px; color: #8a8a93"
                   >Synchain Bridge</span
                 >
               </div>
@@ -1023,7 +1003,9 @@
           >
             保持此缩放？
           </div>
+          <!-- 倒计时整句由 renderScaleKeepHint() 按词条 scaleKeepHint 渲染，数值包进 .vb-num（见 styles.css「字体角色」） -->
           <div
+            data-confirm-countdown
             style="
               font-size: 11px;
               color: #b8b4c4;
@@ -1031,12 +1013,7 @@
               margin-bottom: 14px;
             "
           >
-            <span
-              data-confirm-countdown
-              style="font-variant-numeric: tabular-nums lining-nums"
-              >10</span
-            >
-            <span data-t="scaleKeepHint">秒后自动恢复上一个尺寸</span>
+            <span class="vb-num">10</span> 秒后自动恢复上一个尺寸
           </div>
           <div style="display: flex; gap: 9px; justify-content: center">
             <button
@@ -1116,6 +1093,7 @@
         lang: "zh",
         channels: 2,
         uiScale: 1,
+        version: "", // 插件版本号，applySnapshot 填入后由 renderVersion 显示
       };
 
       // 后端自动切换：插件内 -> JUCE 原生集成；纯浏览器 -> WsPreview(mock server)
@@ -1237,8 +1215,41 @@
       }
 
       // ---- 防呆确认：切新档位后弹确认，10s 不点或点取消则回退上一个已确认档位（类 Windows 改分辨率）----
-      const scaleConfirm = { prev: 1, timer: 0, countdown: 0 };
+      const scaleConfirm = { prev: 1, timer: 0, countdown: 0, remaining: 10 };
       const isConfirmPending = () => els.confirm.style.display === "flex";
+
+      // 倒计时说明：词条 scaleKeepHint 是带 {n} 占位符的整句（三种语言语序不同，不拆词条），
+      // {n} 处换成按 scaleKeepSecs 格式化的数值（拉丁界面连同单位 s），包进 .vb-num 走等宽数字字体。
+      // 只建文本节点与 span，不经 innerHTML。切语言时 renderAll 会重画。
+      // 数值两侧紧挨着的空白各自单独成一个文本节点：浏览器按节点分段排版，每段宽度分别取整，
+      // 这样与改前「数字 span、空白、文字 span」的分段相同，中文这一行的汉字位置与改前逐像素一致
+      // （空白宽度见 styles.css 的 [data-confirm-countdown]:lang(zh)）。
+      function renderScaleKeepHint() {
+        const tt = t();
+        const num = document.createElement("span");
+        num.className = "vb-num";
+        num.textContent = (tt.scaleKeepSecs || "{n}").replace(
+          "{n}",
+          String(Math.max(0, scaleConfirm.remaining)),
+        );
+        const sentence = tt.scaleKeepHint || "";
+        const at = sentence.indexOf("{n}");
+        if (at < 0) {
+          els.confirmCountdown.replaceChildren(num, " ", sentence);
+          return;
+        }
+        const before = sentence.slice(0, at);
+        const after = sentence.slice(at + 3);
+        const lead = /\s*$/.exec(before)[0];
+        const trail = /^\s*/.exec(after)[0];
+        els.confirmCountdown.replaceChildren(
+          before.slice(0, before.length - lead.length),
+          lead,
+          num,
+          trail,
+          after.slice(trail.length),
+        );
+      }
 
       // 应用新档位到卡片 + 下拉 +（插件）C++ setSize/全局持久化。
       function applyScaleFull(f) {
@@ -1263,12 +1274,12 @@
 
       function showScaleConfirm() {
         clearScaleConfirmTimers();
-        let remaining = 10;
-        els.confirmCountdown.textContent = String(remaining);
+        scaleConfirm.remaining = 10;
+        renderScaleKeepHint();
         els.confirm.style.display = "flex";
         scaleConfirm.countdown = setInterval(() => {
-          remaining -= 1;
-          els.confirmCountdown.textContent = String(Math.max(0, remaining));
+          scaleConfirm.remaining -= 1;
+          renderScaleKeepHint();
         }, 1000);
         scaleConfirm.timer = setTimeout(revertScale, 10000);
       }
@@ -1408,6 +1419,12 @@
         }
       }
 
+      // 读数保留一位小数；负号用 U+2212（不用连字符），四舍五入后是 0 的不带负号。
+      function formatDb(db) {
+        const s = db.toFixed(1);
+        return s === "-0.0" ? "0.0" : s.replace("-", "\u2212");
+      }
+
       function meterTick(now) {
         const dt = Math.max(0, (now - meter.lastTick) / 1000);
         meter.lastTick = now;
@@ -1447,7 +1464,7 @@
           const readDb = state.running ? meter.targetDb[i] : -Infinity;
           meter.dbEls[i].textContent =
             Number.isFinite(readDb) && readDb > DB_FLOOR
-              ? readDb.toFixed(1)
+              ? formatDb(readDb)
               : "—";
         }
         meter.raf = requestAnimationFrame(meterTick);
@@ -1483,6 +1500,23 @@
         els.clients.textContent = state.running ? String(state.clients) : "0";
       };
 
+      // 底部版本。拉丁界面品牌名走词语字体，版本号包进 .vb-num 走等宽数字字体（见 styles.css「字体角色」）。
+      // 中文界面整个元素本来就是 Bridge Mono，写成一个文本节点，与改前的分段相同：拆成两段的话浏览器给每段
+      // 宽度分别向上取整，部分缩放档位下版本框会宽 1/64px，缩放下拉和提示句跟着横移。用 :lang() 判断，
+      // 与 styles.css 的规则同一口径（须在 documentElement.lang 更新之后调用）。切语言时 renderAll 会重画。
+      function renderVersion() {
+        if (!state.version) return;
+        const v = "v" + state.version;
+        if (!els.version.matches(":lang(en), :lang(fr)")) {
+          els.version.textContent = "Synchain Bridge · " + v;
+          return;
+        }
+        const num = document.createElement("span");
+        num.className = "vb-num";
+        num.textContent = v;
+        els.version.replaceChildren("Synchain Bridge · ", num);
+      }
+
       function updateLangButtons() {
         els.langBtns.forEach((b) => {
           const active = b.getAttribute("data-lang") === state.lang;
@@ -1505,6 +1539,8 @@
         renderCta();
         renderHint();
         renderClients();
+        renderVersion();
+        renderScaleKeepHint();
         updateLangButtons();
       }
 
@@ -1644,8 +1680,7 @@
       // ---------------- first paint: seed labels, then pull race-free snapshot ----------------
       function applySnapshot(s) {
         if (!s) return;
-        if (s.version)
-          els.version.textContent = "Synchain Bridge · v" + s.version;
+        if (s.version) state.version = String(s.version); // 由下面的 renderAll → renderVersion 显示
         if (s.lang) state.lang = s.lang;
         if (typeof s.volume === "number") {
           state.volume = s.volume;

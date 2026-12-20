@@ -11,21 +11,28 @@
      字体族用 CSS 变量集中管理并自带 system-ui / Segoe UI / Microsoft YaHei 回退。
    ========================================================================== */
 
-/* ---- 本地字体：text= 子集 WOFF2（仅内嵌用到的字形，四款共 ~73KB，随插件离线打包）；
-       Noto Sans SC 为可变字重(400..700)，CJK 字重跟随元素；font-display:swap + 字体栈回落，
-       加载/缺失都不阻塞渲染。子集脚本见 web/fonts/README。
+/* ---- 本地字体：子集 WOFF2（只内嵌界面用到的字形，随插件离线打包；来源、子集范围与体积见
+       web/fonts/README.md）。Bridge Sans 为可变字重（wght 400..700，界面用 400 / 600）；Bridge Mono
+       只有 500 一档静态字重；Space Grotesk 只有 600 一档；Noto Sans SC 为可变字重，CJK 字重跟随元素。
+       font-display:swap + 字体栈回落，加载/缺失都不阻塞渲染。
        'Bridge Sans' / 'Bridge Mono' 是上游家族子集的改名分发（OFL-1.1 §3 保留字体名，Modified
-       Version 不得沿用原名；来源家族与缘由见 THIRD-PARTY-NOTICES.md 与 web/fonts/README.md）。 ---- */
+       Version 不得沿用原名；来源家族与缘由见 THIRD-PARTY-NOTICES.md 与 web/fonts/README.md）。
+       各字体负责哪些文字见下方「字体角色」。 ---- */
 @font-face {
   font-family: "Space Grotesk";
   src: url("./fonts/SpaceGrotesk.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
+/* Bridge Sans / Bridge Mono 的垂直度量（ascender / descender / line gap）写在字体文件里，是上一代子集的
+   1025 / -275 / 0：line-height:normal 时行盒高度与基线位置取自首选字体的度量，这样中文界面的布局才与改前
+   一致。不要在这里改用 ascent-override / descent-override / line-gap-override：较早的系统 WebKit
+   （macOS 的 WKWebView）不认这三项，写进字体文件则两个平台按同一组度量排版。生成与断言见
+   web/fonts/README.md「垂直度量」。 */
 @font-face {
   font-family: "Bridge Sans";
   src: url("./fonts/BridgeSans.woff2") format("woff2");
-  font-weight: 300 600;
+  font-weight: 400 700;
   font-display: swap;
 }
 @font-face {
@@ -87,7 +94,8 @@ body {
 body {
   font-family: var(--ff-sans);
   /* 排版精修：抗锯齿走灰阶（更清透，配玻璃拟态）；禁止伪粗/伪斜合成——
-     子集每族仅内嵌单一字重，缺字重时宁可字体栈回退也不合成，避免小字发糊。 */
+     只请求字体里真有的字重：Bridge Sans / Noto Sans SC 是可变字重，Bridge Mono、Space Grotesk
+     各只有一档，请求别的字重时直接用那一档，不合成，避免小字发糊。 */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -107,6 +115,113 @@ body {
 #vst-root [data-vol-label],
 #vst-root [data-port] {
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ---- 字体角色 ----
+   词语和句子（小标、状态词、按钮、提示、说明、标题）用 Bridge Sans；数值和紧跟它的单位、刻度、
+   版本号用 Bridge Mono；品牌名与大数字用 Space Grotesk；汉字走 Noto Sans SC（排在各栈拉丁字体之后）。
+   这套分工只对拉丁界面（:lang(en) / :lang(fr)）生效。中文界面维持改前的字体栈、字重与字距
+   （逐屏对比只允许这些字形不同：拉丁字母、数字、电平负号，以及原来不在 Noto 子集里、回退到系统字体的
+   26 个汉字与全角问号）：下面每组先写中文的原值，再写拉丁界面的覆盖。
+   例外只有 .vb-num 与语言按钮，三种界面相同，且都保证中文界面的盒宽与改前一致（见各自注释）；
+   中文界面的底部版本不包 .vb-num（见 index.html 的 renderVersion）。
+   这些属性不要再写回元素的内联 style —— 内联会压过这里的 :lang() 规则。
+   词和数值写在同一个元素里时（底部版本、缩放确认的倒计时），词条保持整句，由填数值的代码把数值
+   包进 <span class="vb-num">，不把词条拆成几段拼（三种语言语序不同）。 */
+
+/* 小标（eyebrow）：拉丁界面字重 600、字距 0.025em，不全大写（词条本身写正常大小写，
+   DAW 之类缩写照原样）。中文小标的字距因元素而异，由元素内联的 --vb-track-zh 给出。 */
+.vb-eyebrow {
+  font-family: var(--ff-mono);
+  letter-spacing: var(--vb-track-zh, normal);
+}
+.vb-eyebrow:lang(en),
+.vb-eyebrow:lang(fr) {
+  font-family: var(--ff-sans);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+/* 状态胶囊文字：字重、字距同小标；大小写照词条。 */
+.vb-status-text {
+  font-family: var(--ff-mono);
+  letter-spacing: 0.14em;
+}
+.vb-status-text:lang(en),
+.vb-status-text:lang(fr) {
+  font-family: var(--ff-sans);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+/* 底部提示句、底部版本：整句文字，拉丁界面去掉等宽时代的字距。拉丁界面的版本号由代码包进 .vb-num；
+   中文界面整个版本元素本来就是 Bridge Mono，保持改前的单个文本节点（见 index.html 的 renderVersion）。 */
+.vb-hint {
+  font-family: var(--ff-mono);
+  letter-spacing: 0.05em;
+}
+.vb-version {
+  font-family: var(--ff-mono);
+  letter-spacing: 0.06em;
+}
+.vb-hint:lang(en),
+.vb-hint:lang(fr),
+.vb-version:lang(en),
+.vb-version:lang(fr) {
+  font-family: var(--ff-sans);
+  letter-spacing: normal;
+}
+
+/* 主按钮、声道结论词（字重 600 写在内联，三种界面相同）：中文保持 Space Grotesk —— 内容全是汉字，
+   换栈看不出差别，反而会换掉决定行高的首选字体；拉丁界面换 Bridge Sans。 */
+.vb-headline {
+  font-family: var(--ff-grotesk);
+}
+.vb-headline:lang(en),
+.vb-headline:lang(fr) {
+  font-family: var(--ff-sans);
+}
+
+/* 词与数值同元素时，由代码包出的数值（连同拉丁界面紧跟的单位），三种界面都用 Bridge Mono。
+   中文界面只有倒计时用到它（版本号所在元素本来就是 Bridge Mono，不包 span）。倒计时数字原先走
+   Bridge Sans，上一代 Bridge Sans 的数字是 0.6em 等宽，与 Bridge Mono 同宽，数字本身的宽度不变
+   （数字后那个空格的宽度见下一条）。
+   等宽字体的空格也是 0.6em，「10 s」的数值与单位之间会空出一整个字宽：word-spacing 把它收到 0.2em，
+   与正文（Bridge Sans）的词距相同（作用于 U+0020 / U+00A0；版本号里没有空格，不受影响）。 */
+.vb-num {
+  font-family: var(--ff-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  word-spacing: -0.4em;
+}
+
+/* 中文缩放确认的倒计时「10 秒后…」：数字与汉字之间的空格改前由上一代 Bridge Sans 绘制（0.236em），
+   现在的 Bridge Sans 是 0.2em，中文界面补回差值，这一行的汉字与弹窗宽度才与改前逐像素一致。
+   空格在页面里单独成一个文本节点（见 index.html 的 renderScaleKeepHint），与改前的分段相同。
+   拉丁界面不补，用现在字体自己的词距。 */
+[data-confirm-countdown]:lang(zh) {
+  word-spacing: 0.036em;
+}
+
+/* 语言按钮：三种界面都用 Bridge Sans（EN / FR 是缩写，保持大写）。
+   EN / FR 两颗的盒宽仍按改前的等宽排版来定：::before 放一份看不见、高度为 0 的等宽副本（同字号、同字距），
+   按钮宽度取它与可见文字中较宽的一个（::after 已被下面的光晕占用）。浏览器给文字排版时宽度按布局单位
+   向上取整，用 min-width 写死的 calc 值取整方向不同，在部分缩放档位差 1/64px、带着「中」一起挪；副本走的
+   是与改前完全相同的文字排版，各档位、各显示缩放下都与改前同宽。胶囊总宽因此不变：中文界面的页眉不移位，
+   切换语言时胶囊也不跳。副本与可见文字的行高度量相同（两款字体文件写的是同一组垂直度量 1025 / -275 / 0，
+   见上方 @font-face 前的注释与 web/fonts/README.md「垂直度量」），高度为 0 也就不影响按钮高度与基线。
+   副本内容取自 data-lang（等宽字体里大小写同宽），`/ ""` 让它不进无障碍树（不认这种写法的引擎退回上一行）。 */
+.vb-lang {
+  font-family: var(--ff-sans);
+}
+.vb-lang[data-lang="en"]::before,
+.vb-lang[data-lang="fr"]::before {
+  content: attr(data-lang);
+  content: attr(data-lang) / "";
+  display: block;
+  height: 0;
+  visibility: hidden;
+  font-family: var(--ff-mono);
+  text-transform: uppercase;
 }
 
 /* window entrance + live status pulse */
