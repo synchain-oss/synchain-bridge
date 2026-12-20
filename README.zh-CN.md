@@ -9,7 +9,7 @@
 
 ## 它解决什么问题
 
-Synchain Bridge 是一个音频插件(Windows / macOS 出 **VST3**,macOS 另出 **AU**,以及面向 Avid Pro Tools 的 **AAX**(Beta:Windows x64 自 v1.6.0 起提供,macOS arm64 自 v1.6.1 起提供)),把 DAW 里的一路立体声总线无损采集成 PCM,经本地 WebSocket 推流给远端协作者:
+Synchain Bridge 是一个音频插件(Windows / macOS 出 **VST3**,macOS 另出 **AU**,以及面向 Avid Pro Tools 的 **AAX**(Beta:Windows x64 自 v1.6.0 起提供,macOS arm64 自 v1.6.2 起提供)),把 DAW 里的一路立体声总线无损采集成 PCM,经本地 WebSocket 推流给远端协作者:
 
 ```
 DAW → Synchain Bridge (PCM float32) → WebSocket(127.0.0.1) → 浏览器 → AudioWorklet → LiveKit Opus 编码 → 服务器
@@ -78,7 +78,7 @@ macOS:
 
 每个资产都附同名 `.sha256`。macOS 版**仅 Apple Silicon**;其中 VST3/AU zip **不签名不公证**,macOS AAX 带 PACE 签名但未经公证 —— 见 [macOS 已知限制](#macos-已知限制)、[Pro Tools (AAX) 已知限制](#pro-tools-aax-已知限制)与下面的解除隔离步骤。
 
-AAX zip(Beta)的 Windows x64 版自 v1.6.0 起提供,macOS arm64 版自 v1.6.1 起提供,之后的版本沿用同一命名、换成各自的版本号(`SynchainBridge-AAX-vX.Y.Z-win64.zip`、`SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip`)。它们由维护者在本机做 PACE 签名(macOS 版在 Mac 上签),再手工添加到 CI 建好的 Release 草稿上,所以可能比同一版本的 VST3/AU zip 晚出现。名字带 `*-UNSIGNED.zip` 的(CI artifact `aax-unsigned-win64` / `aax-unsigned-macos-arm64`)是签名流程的输入件,**不是发行版**,零售版 Pro Tools 不会加载。
+AAX zip(Beta)的 Windows x64 版自 v1.6.0 起提供,macOS arm64 版自 v1.6.2 起提供,之后的版本沿用同一命名、换成各自的版本号(`SynchainBridge-AAX-vX.Y.Z-win64.zip`、`SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip`)。它们由维护者在本机做 PACE 签名(macOS 版在 Mac 上签),再手工添加到 CI 建好的 Release 草稿上,所以可能比同一版本的 VST3/AU zip 晚出现。名字带 `*-UNSIGNED.zip` 的(CI artifact `aax-unsigned-win64` / `aax-unsigned-macos-arm64`)是签名流程的输入件,**不是发行版**,零售版 Pro Tools 不会加载。
 
 插件用独立厂商码/插件码(`Snch` / `Snb1`),DAW 将其识别为独立插件。改这两个码会生成新的 VST3 唯一 ID(AU 身份同样变化),DAW 视为全新插件、旧工程会丢插件 —— **两个平台都绝对禁止改动**。AAX 用的是同一对码(作厂商 / 产品 ID),外加 AAX 标识 `com.synchain.bridge`(与 bundle id 同一字符串),同样不可改。
 
@@ -252,4 +252,4 @@ Avid、Pro Tools 与 AAX 是 Avid Technology, Inc. 的商标或注册商标;PACE
 
 ## 状态
 
-Windows x64(VST3)先行;macOS Apple Silicon(VST3 + AU)自 v1.5.0 起随 Windows zip 一同作为预编译资产发布 —— 不签名、仅 arm64,签名与公证留待后续版本。AAX(Pro Tools,Beta)的 Windows x64 版自 v1.6.0 起提供,macOS arm64 版自 v1.6.1 起提供,均由维护者做 PACE 签名并手工上传。版本历史见 [`CHANGELOG.md`](CHANGELOG.md)。
+Windows x64(VST3)先行;macOS Apple Silicon(VST3 + AU)自 v1.5.0 起随 Windows zip 一同作为预编译资产发布 —— 不签名、仅 arm64,签名与公证留待后续版本。AAX(Pro Tools,Beta)的 Windows x64 版自 v1.6.0 起提供,macOS arm64 版自 v1.6.2 起提供,均由维护者做 PACE 签名并手工上传。版本历史见 [`CHANGELOG.md`](CHANGELOG.md)。

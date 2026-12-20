@@ -6,9 +6,20 @@
 
 ## [未发布]
 
+## [1.6.2] — 2026-12-20
+
+> 版本号由 1.6.1 升至 **1.6.2**(patch;唯一真源 `CMakeLists.txt` 的 `project(... VERSION)`,四镜像同步:
+> web-preview 的 mock-server.mjs / package.json / package-lock.json 与 `BRIDGE_CONTRACT.md` §三)。
+> **1.6.1 没有正式发布**:它的 Release 一直停在草稿、没有转正式,用户手上的上一个正式版仍是 1.6.0。发布前定下界面字体
+> 要先统一(#85、#86),而 1.6.1 的提交里没有这次改动,所以换新号 1.6.2 发布,不拿 1.6.1 的号重发。**1.6.2 一并发布
+> [1.6.1] 节的全部改动**(Windows 开窗白闪修复、macOS 安装说明统一装进 `/Library`、macOS AAX(Beta,Apple Silicon)
+> 首次随 Release 提供),本节只写 1.6.1 之后的改动。本版新增的用户可见变化:英文、法文界面的字体统一(词语用
+> Source Sans 3、数值用 DM Mono),中文界面补齐缺字,电平读数的负号改用减号。**不涉及契约变更**(wire 协议零改动,
+> `BRIDGE_CONTRACT_VERSION` 仍为 `2.0`;`BRIDGE_CONTRACT.md` 只改 §三的登记快照与产物行)。跳过的版本号:1.6.1(见上)。
+
 ### 变更
 
-- **界面字体统一:词语改用 Source Sans 3,数值改用 DM Mono**(#85、#86;无契约变更):英文、法文界面里的正文、
+- **界面字体统一:词语改用 Source Sans 3,数值改用 DM Mono**(#85、#86、#87;无契约变更):英文、法文界面里的正文、
   小标、状态词、按钮、提示与标题改用 Source Sans 3(分发名仍为 `Bridge Sans`,可变字重 400–700);数值与紧跟的
   单位、刻度、版本号改用 DM Mono Medium(分发名仍为 `Bridge Mono`)。品牌名与大数字仍用 Space Grotesk,汉字仍走
   Noto Sans SC。英法小标与状态词不再全大写(字重 600、字距 0.025em,词条同步改成正常大小写,如 `Clients`、
@@ -35,13 +46,26 @@
   新增 `--self-test`(每条判据各做一份改坏的拷贝,必须变红)。原有断言全部保留。
 - 新增 `scripts/check-font-coverage.py`:界面文案用到的字符(拉丁、汉字、全角标点)在分发字体里必须有字形,没有豁免
   名单。它和两个字体检查的自测都接进本地 gates(gate 3b3)与 `compliance` workflow。
+- `web-preview` 的依赖 `ws` 8.21.3 → 8.23.0(#84,dependabot):上游修了一个远程内存耗尽的 DoS(对端不停发 Ping、
+  自己又停止读取时,自动回的 Pong 会一直堆积)。`ws` 只给本地预览用的 mock server 用,不进插件,也不进 Release 资产。
 
 ### 持续集成
 
 - **新增第二路 pr-agent 评审 `pr-agent-claude`,与 DeepSeek 那一路交叉验证**:维护者决定在 `pr-agent`(DeepSeek V4.1 Flash)之外再加一路 Claude Haiku 5.5(`reasoning_effort: xhigh`),走组织级 secret `CLAUDE_API_KEY_FOR_PR_REVIEW`,按量计费。它调用同一个中央 `pr-agent.yml`(按 commit SHA 引用),**所有 base 都跑**,`feature/*` 子 PR 也有;只发评论,不改 PR 正文(`branch-gate` 与 `contract-guard` 要读正文里的 `contract-impact`)、不打标签,每次推送发新评论。检查名 `pr-agent-claude / pr-agent`,不是必需检查。现有 `pr-agent` 仍只在 PR → `dev` 时运行;此后升级中央版本由三个调用方一起改 SHA 变成四个。(#83)
+- **中央 workflow 的引用改钉到 v1.3.4**(仍是 40 位 commit SHA,行尾注释写版本):`claude-review` / `deepseek-review` /
+  `pr-agent` 由 v1.3.3 改钉 v1.3.4,新增的 `pr-agent-claude` 同钉 v1.3.4。`pr-agent` 同时设 `persistent_comments: false`:
+  持久模式会改最新一条带 pr-agent 标记的评论,不管是哪一路写的,两路都每次推送发新评论才不会互相覆盖。(#83)
+
+### 文档
+
+- **macOS AAX 的起始版本改为 v1.6.2**:1.6.1 没有正式发布,README(中英)的简介、AAX 资产说明与路线图三处,
+  `BRIDGE_CONTRACT.md` §三的产物行,`CLAUDE.md` §9,都由「macOS arm64 自 v1.6.1 起提供」改为「自 v1.6.2 起提供」。
 
 ## [1.6.1] — 2026-11-07
 
+> **未正式发布**:1.6.1 的 Release 一直停在草稿、没有转正式,本节的改动随 [1.6.2] 一起发布(见 1.6.2 节头注)。
+> 下文「首次发布」「本版起」「随本版发布」说的都是 1.6.2;文档里「自 v1.6.1 起提供」的写法已在 1.6.2 改为 v1.6.2。
+>
 > 版本号由 1.6.0 升至 **1.6.1**(patch:插件代码只有修复,没有新功能,其余是发版 / 评审工具链改动;唯一真源
 > `CMakeLists.txt` 的 `project(... VERSION)`,四镜像同步:web-preview 的 mock-server.mjs / package.json /
 > package-lock.json 与 `BRIDGE_CONTRACT.md` §三)。本版的用户可见变化有三项:**Windows 开窗时的白闪修复**
