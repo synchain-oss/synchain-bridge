@@ -10,7 +10,7 @@
   ixwebsocket 两平台版本一致性(gate 3g:vcpkg.json override ↔ CMakeLists.txt IXWEBSOCKET_TAG 注释,与 compliance.yml 同参)、
   vcpkg 安装版本断言(gate 4b:configure 后 <BuildDir>/vcpkg_installed/vcpkg/status ↔ vcpkg.json override 与
   THIRD-PARTY-NOTICES.md,经 scripts/assert-vcpkg-installed.ps1 与 ci.yml / release.yml 共用同一份逻辑)、
-  字体 name 表 RFN 断言(gate 3b2,与 compliance.yml 同参)、字体缺字与字体检查自测(gate 3b3,仅本地)、PCM 帧头组帧接线断言(gate 3f:
+  字体 name 表 RFN 断言(gate 3b2,与 compliance.yml 同参)、字体缺字与字体检查自测(gate 3b3,与 compliance.yml 同参)、PCM 帧头组帧接线断言(gate 3f:
   src/VstBridgeServer.cpp 必须经 src/PcmFrame.h 组帧,与 compliance.yml 同构)与零依赖纯逻辑自测
   (gate 5b:Origin 白名单 + PCM 帧头 golden,与 compliance.yml 同源同用例)。
   签名材料 / Avid 评估工具不入库(gate 3h:pfx/p12/pvk、DigiShell / AAX Validator、测试计划 PDF;只读、秒级,恒跑)。
@@ -252,9 +252,9 @@ function Test-FontNames {
     return $ok
 }
 
-# ---- gate 3b3:字体缺字 + 两个字体检查的自测(仅本地;compliance.yml 暂未接,改 workflow 需维护者批准) ----
+# ---- gate 3b3:字体缺字 + 两个字体检查的自测(与 compliance workflow 同参) ----
 # check-font-coverage.py:界面文案(web/ 的 html 文本、js 字符串、css 字符串)用到的拉丁字符,Bridge Sans / Bridge Mono
-# 各自都要有字形;汉字缺口只许是登记过的现有缺口。--self-test:两个脚本各自把改坏的临时拷贝跑一遍,必须变红。
+# 各自都要有字形;汉字与全角标点 Noto Sans SC 都要有字形,没有豁免名单。--self-test:两个脚本各自把改坏的临时拷贝跑一遍,必须变红。
 # 与 3b2 同口径:python 或 fontTools/brotli 不可用一律 FAIL,三步任一非零即 FAIL,不短路掉后面的步骤。
 function Test-FontCoverage {
     $ok = $true

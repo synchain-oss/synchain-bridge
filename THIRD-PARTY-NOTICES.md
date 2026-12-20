@@ -20,7 +20,7 @@ ixwebsocket / mbedtls / zlib 三行的版本、以及**闭包集合本身**(本 
 | Space Grotesk(子集 web/fonts/SpaceGrotesk.woff2) | Google Fonts text= 子集 | OFL-1.1(无 Reserved Font Name) | https://github.com/google/fonts/tree/ade3d1533e06b2b1462ffcde8e08b129627ca360/ofl/spacegrotesk | 固定 commit 下的 OFL.txt:https://github.com/google/fonts/blob/ade3d1533e06b2b1462ffcde8e08b129627ca360/ofl/spacegrotesk/OFL.txt(首行「Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)」) |
 | Source Sans 3(来源家族;子集按 §3 改名分发 web/fonts/BridgeSans.woff2 / family "Bridge Sans") | 3.052(官方 release tag 3.052R 的可变字体,本地 fontTools 子集化) | OFL-1.1(Reserved Font Name "Source") | https://github.com/adobe-fonts/source-sans/releases/tag/3.052R | tag 3.052R 的 LICENSE.md:https://github.com/adobe-fonts/source-sans/blob/3.052R/LICENSE.md(首行「Copyright 2010-2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.」);源文件 = 该 release 的资产 VF-source-sans-3.052R.zip(sha256 `d8e2ac355e06e6a0f0e0a0b1ac0c2451afa707584d7bb9d6b11ef9e4b749904c`)里的 VF/SourceSans3VF-Upright.ttf(sha256 `1147db9a3f0edd4956068de77930148acce2742dd76d57f7239b2b1c687ac63f`;tag 对象 5d173ba058bda87bcff2bb2d53b9d2c59d440ff6 指向提交 ed1808970eb3c7301c9a523bee26473ba0bb62fa,该提交 VF/ 目录下的同名文件与它逐字节相同) |
 | DM Mono(来源家族;子集改名分发 web/fonts/BridgeMono.woff2 / family "Bridge Mono") | 1.000(Medium 静态 500,本地 fontTools 子集化) | OFL-1.1(无 Reserved Font Name) | https://github.com/google/fonts/tree/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/dmmono | 固定 commit 下的 OFL.txt:https://github.com/google/fonts/blob/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/dmmono/OFL.txt(首行「Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)」);源文件 = 同一 commit 的 ofl/dmmono/DMMono-Medium.ttf(sha256 `fd327daf461db87b44a87def475d251bf03b997f7c07d9680592d75dbbfaad0b`) |
-| Noto Sans SC(子集 web/fonts/NotoSansSC.woff2) | Google Fonts text= 子集 | OFL-1.1(Reserved Font Name "Source") | https://github.com/google/fonts/tree/ade3d1533e06b2b1462ffcde8e08b129627ca360/ofl/notosanssc | 固定 commit 下的 OFL.txt:https://github.com/google/fonts/blob/ade3d1533e06b2b1462ffcde8e08b129627ca360/ofl/notosanssc/OFL.txt(首行「Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'」) |
+| Noto Sans SC(子集 web/fonts/NotoSansSC.woff2) | 2.004(可变字体,本地 fontTools 子集化) | OFL-1.1(Reserved Font Name "Source") | https://github.com/google/fonts/tree/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/notosanssc | 固定 commit 下的 OFL.txt:https://github.com/google/fonts/blob/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/notosanssc/OFL.txt(首行「Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'」);源文件 = 同一 commit 的 ofl/notosanssc/NotoSansSC[wght].ttf(sha256 `a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da`) |
 | Avid AAX SDK(随 JUCE 8.0.8 位于 `modules/juce_audio_plugin_client/AAX/SDK`,以源码形式编进 AAX 产物;**仅 AAX 产物**) | 2.8.0(`AAX_Version.h`:`AAX_SDK_CURRENT_REVISION 20208000`) | GPL-3.0-only(双授权:Avid 商业许可(Avid AAX SDK License Agreement)/ GPL v3;本项目取 GPL v3) | https://developer.avid.com/aax | tag 8.0.8 的 SDK LICENSE.txt:https://github.com/juce-framework/JUCE/blob/8.0.8/modules/juce_audio_plugin_client/AAX/SDK/LICENSE.txt(原文:"The AAX SDK is subject to commercial or open-source licensing." 与 "Or: You may also use this code under the terms of the GPL v3";只写 v3、未写 "or later",故取 GPL-3.0-only) |
 | pluginval(仅 CI 下载执行) | v1.0.4 | GPL-3.0-or-later | https://github.com/Tracktion/pluginval | 仅 CI 使用,不链接进 .vst3、不分发(08 §3.1 定论) |
 
@@ -79,7 +79,7 @@ ixwebsocket / mbedtls / zlib 三行的版本、以及**闭包集合本身**(本 
     商标归属,所以与版权行一样逐字保留,不参与 RFN 与上游族名断言。厂商 / 设计师 / 网址记录(nameID 8 / 9 / 11 / 12)
     不含上游族名,原样保留。上表「来源家族」列写 Source Sans 3 / DM Mono 原名也是为了署名可追溯。
   - **Noto Sans SC**:RFN = "Source"。分发名 NotoSansSC.woff2 / family 'Noto Sans SC' 与其 name 表
-    内署名以外的记录均不含 "Source",不触发 §3 限制,无需改名,二进制原样分发
+    内署名以外的记录均不含 "Source",不触发 §3 限制,无需改名;子集只裁字形,name 表(含 nameID 7 商标声明)不改写
     (注:"Noto" 为 Google 商标,非 RFN;其 nameID 0 里的 "Reserved Font Name 'Source'" 是上游版权
     声明原文,属 §2 署名,不是分发名)。它与 Source Sans 3 的 RFN 相同(都出自 Adobe 的 Source 字体家族),
     处理不同只是因为 Noto Sans SC 的分发名里本来就没有 "Source"。
@@ -104,7 +104,7 @@ ixwebsocket / mbedtls / zlib 三行的版本、以及**闭包集合本身**(本 
     | `web/fonts/BridgeMono.woff2` | `Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)` |
     | `web/fonts/NotoSansSC.woff2` | `(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.` |
 
-  - **两款改名字体相对上游的改动**(Modified Version 改了什么):
+  - **本地子集化的三款相对上游的改动**(Modified Version 改了什么):
     - Bridge Sans:取 release 3.052R 的 VF/SourceSans3VF-Upright.ttf;子集到界面用到的拉丁字符(可打印 ASCII、
       法语重音字母与连字、« » ‘ ’ “ ”、U+202F / U+00A0、– — … ° × · −,以及界面文案里出现的其余非汉字字符,
       字符表与提取规则见 `scripts/fetch_fonts.py`);wght 轴由 200–900 收窄到 400–700(默认实例由 200 改为 400,
@@ -112,15 +112,17 @@ ixwebsocket / mbedtls / zlib 三行的版本、以及**闭包集合本身**(本 
       保留浏览器默认开启的 OpenType 特性(kern / liga / ccmp / locl 等,子集里用不到的查找表随字形裁掉);按上文改名。
     - Bridge Mono:取 google/fonts 固定提交的 DMMono-Medium.ttf(静态 500);同一字符集子集化;上游没有
       U+202F(窄不换行空格),把它映射到 U+00A0 的字形;按上文改名。
-    - 两款都不改字形设计与 hinting(DM Mono 的 hinting 原样保留,Source Sans 3 的可变 TTF 上游未 hint)。水平度量:
+    - Noto Sans SC:取 google/fonts 固定提交的 NotoSansSC[wght].ttf,只裁字形 —— 子集到原有拉丁字符表加界面文案里
+      出现的全部汉字与全角标点;wght 轴(100–900)、垂直度量与 name 表不动,保留下来的字形在各字重下的轮廓与前进宽度和上游逐点相同。
+    - 改名的两款都不改字形设计与 hinting(DM Mono 的 hinting 原样保留,Source Sans 3 的可变 TTF 上游未 hint)。水平度量:
       Bridge Mono 每个字形的轮廓与前进宽度都与上游相同;Bridge Sans 在默认字重 400 下前进宽度与上游一致,但收窄轴时
       fontTools 要把各字重的变化量相对新默认实例重新取整成整数,500 / 600 / 700 下约 20 个字形的前进宽度与上游同字重
       实例差 1/1000 em、轮廓坐标差不到 2/1000 em(16px 下约 0.03px,看不出)。
-    - 两款的垂直度量都改成上一版子集的值:hhea 与 OS/2 typo 的 ascender / descender / lineGap 由上游的
+    - 改名的两款的垂直度量都改成上一版子集的值:hhea 与 OS/2 typo 的 ascender / descender / lineGap 由上游的
       1000 / -326 / 0(Source Sans 3)、992 / -310 / 0(DM Mono)改为 1025 / -275 / 0,OS/2 fsSelection 置
       USE_TYPO_METRICS,usWinAscent 由上游值放大到 1025(usWinDescent 保持上游的 326 / 310);这样界面行高与基线与
       换字体前一致。由 `scripts/fetch_fonts.py` 的 `set_line_metrics()` 写入,`scripts/check-font-names.py` 断言。
-    - 子集是否仍覆盖界面文案由 `scripts/check-font-coverage.py` 断言(本地 gate 3b3)。
+    - 子集是否仍覆盖界面文案由 `scripts/check-font-coverage.py` 断言(本地 gate 3b3 与 `compliance` workflow)。
   - **§2 署名随分发**:「每份拷贝都包含上述版权声明与本许可证」的要求经三条路径满足 ——
     (a) name 表里逐字保留的署名记录(nameID 0 / 7 / 13 / 14,以各文件实际带的为准);(b) 本文件;
     (c) `LICENSES/OFL-1.1.txt`,由各打包脚本

@@ -8,14 +8,13 @@
 「这个字字体里没有」。所以由脚本用 fontTools 读 woff2 的 cmap，逐字核对。
 
 判据：
-  1. 拉丁两款（Bridge Sans、Bridge Mono，即 fetch_fonts.OUTPUTS 里本地子集化的文件）**各自**覆盖
+  1. 拉丁两款（Bridge Sans、Bridge Mono，即 fetch_fonts.RENAME 登记的文件）**各自**覆盖
      fetch_fonts.bridge_latin_charset()：固定字符表（原 LATIN + issue #85 的法文排版字符）∪ 界面文案里出现的
      全部非汉字字符。文案从 web/ 的 html 文本节点与 placeholder/alt/value/label 属性、js 字符串字面量（含模板串）、css 字符串里提取，
      注释、正则字面量、<title>、title 提示框与 aria-* 不算（它们不经页面字体上屏；提取器见 fetch_fonts.ui_chars，生成侧用同一份定义，本脚本 --self-test 单独验它）。
      缺任何一个都判红，打印缺的码位与它出自哪个文件。
-  2. 界面文案里的汉字与全角标点由 Noto Sans SC 提供。现有 NotoSansSC.woff2 子集缺的字登记在
-     KNOWN_NOTO_GAPS（这些字目前回退到系统中文字体，改前改后一致）；出现登记之外的新缺字判红；
-     登记的字已经有字形、或已不再被文案使用，也判红（白名单自己保鲜，不许只增不减）。
+  2. Noto Sans SC 覆盖 fetch_fonts.cjk_charset()：LATIN ∪ 界面文案里出现的全部汉字与全角标点。没有豁免名单：
+     缺一个就判红（漏掉的字会回退到宿主系统的中文字体，各平台长得不一样）。
   3. 源码读不懂（未闭合的字符串 / 注释 / 模板串、不认识的 <script type>）判红：宁可报错，也不漏字。
 
 依赖:
@@ -48,12 +47,8 @@ except ImportError as exc:
 import fetch_fonts as ff  # noqa: E402
 
 # 文件名的真源在 fetch_fonts.py（产出这些文件的一侧），这里只派生
-LATIN_FONTS = sorted(f for f, (kind, _spec) in ff.OUTPUTS.items() if kind == "local")
+LATIN_FONTS = sorted(ff.RENAME)
 CJK_FONT = "NotoSansSC.woff2"
-
-# 现有 NotoSansSC.woff2 子集没有、界面文案却用到的字（缩放档位与确认弹窗、缓冲延迟、等待连接等后加文案）。
-# 这些字目前由字体栈回退到宿主系统中文字体显示；重生成 Noto 子集补齐后从这里删掉（本脚本会提醒）。
-KNOWN_NOTO_GAPS = "一上个保冲动取后启复寸尺已恢持接放此消界秒缓缩自连面？"
 
 
 def cmap_of(path):
@@ -71,14 +66,14 @@ def fmt(chars, sources=None):
     return "\n       ".join(out)
 
 
-def find_problems(root=ROOT, fonts_dir=None, known_gaps=KNOWN_NOTO_GAPS, log=print):
+def find_problems(root=ROOT, fonts_dir=None, log=print):
     fonts_dir = fonts_dir or os.path.join(root, "web", "fonts")
     problems = []
     missing_files = [f for f in LATIN_FONTS + [CJK_FONT] if not os.path.isfile(os.path.join(fonts_dir, f))]
     if missing_files:
         return ["web/fonts/ 缺文件：%s" % ", ".join(missing_files)]
     if not LATIN_FONTS:
-        return ["fetch_fonts.OUTPUTS 里没有本地子集化的拉丁字体：判据 1 无对象，不能判绿"]
+        return ["fetch_fonts.RENAME 里没有拉丁字体：判据 1 无对象，不能判绿"]
     try:
         chars = ff.ui_chars(root)
     except ff.ExtractError as exc:
@@ -92,23 +87,14 @@ def find_problems(root=ROOT, fonts_dir=None, known_gaps=KNOWN_NOTO_GAPS, log=pri
         else:
             log("OK   %-20s 覆盖必需的 %d 个拉丁字符" % (fname, len(required)))
 
-    cjk = {c for c in chars if ff.is_cjk(c) and ff.usable(c)}
+    need = ff.cjk_charset(root, chars)
     noto = cmap_of(os.path.join(fonts_dir, CJK_FONT))
-    known = set(known_gaps)
-    gaps = {c for c in cjk if ord(c) not in noto}
-    new = gaps - known
-    if new:
-        problems.append("%s 缺 %d 个界面用到的汉字 / 全角标点（不在 KNOWN_NOTO_GAPS 里）：\n       %s"
-                        % (CJK_FONT, len(new), fmt(new, chars)))
-    stale = [c for c in sorted(known) if ord(c) in noto]
-    unused = [c for c in sorted(known) if c not in cjk and ord(c) not in noto]
-    if stale:
-        problems.append("KNOWN_NOTO_GAPS 里这些字现在有字形了，请删掉：%s" % "".join(stale))
-    if unused:
-        problems.append("KNOWN_NOTO_GAPS 里这些字已不再被界面文案使用，请删掉：%s" % "".join(unused))
-    if not (new or stale or unused):
-        log("OK   %-20s 覆盖界面的 %d 个汉字 / 全角标点中的 %d 个；其余 %d 个是登记的现有缺口（回退系统中文字体）"
-            % (CJK_FONT, len(cjk), len(cjk) - len(gaps), len(gaps)))
+    gap = {c for c in need if ord(c) not in noto}
+    if gap:
+        problems.append("%s 缺 %d 个必需字符：\n       %s" % (CJK_FONT, len(gap), fmt(gap, chars)))
+    else:
+        log("OK   %-20s 覆盖必需的 %d 个字符（其中汉字与全角标点 %d 个）"
+            % (CJK_FONT, len(need), sum(map(ff.is_cjk, need))))
     return problems
 
 
@@ -183,15 +169,14 @@ def self_test():
         finally:
             shutil.rmtree(tmp, onerror=lambda _f, p, e: print("临时目录没清掉：%s：%s" % (p, e[1]), file=sys.stderr))
 
-    def with_text(append, known_gaps=KNOWN_NOTO_GAPS):
+    def with_text(append):
         tmp = tempfile.mkdtemp(prefix="bridge-font-coverage-")
         try:
             shutil.copytree(os.path.join(ROOT, "web"), os.path.join(tmp, "web"),
                             ignore=shutil.ignore_patterns("fonts", "juce"))
-            if append:
-                with open(os.path.join(tmp, "web", "i18n.js"), "a", encoding="utf-8") as f:
-                    f.write("\n" + append + "\n")
-            return find_problems(tmp, fonts_dir, known_gaps, log=quiet)
+            with open(os.path.join(tmp, "web", "i18n.js"), "a", encoding="utf-8") as f:
+                f.write("\n" + append + "\n")
+            return find_problems(tmp, fonts_dir, log=quiet)
         finally:
             shutil.rmtree(tmp, onerror=lambda _f, p, e: print("临时目录没清掉：%s：%s" % (p, e[1]), file=sys.stderr))
 
@@ -203,8 +188,8 @@ def self_test():
         ("界面文案新增一个子集外的拉丁字符 ŷ", lambda: with_text("export const X = \"ŷ\";")),
         ("界面文案新增一个 Noto 子集外的汉字 龘", lambda: with_text("export const X = \"龘\";")),
         ("界面文案里出现读不懂的源码（未闭合的字符串）", lambda: with_text("export const X = \"é;")),
-        ("KNOWN_NOTO_GAPS 登记了一个没人用的字", lambda: with_text(None, KNOWN_NOTO_GAPS + "龘")),
-        ("KNOWN_NOTO_GAPS 漏登记一个现有缺口", lambda: with_text(None, KNOWN_NOTO_GAPS[1:])),
+        ("%s 删掉一个界面用到的汉字（缩）" % CJK_FONT, lambda: with_fonts(CJK_FONT, (ord("缩"),))),
+        ("%s 删掉一个界面用到的全角标点（？）" % CJK_FONT, lambda: with_fonts(CJK_FONT, (ord("？"),))),
     ]
     for label, run in bad:
         if not run():
@@ -232,9 +217,9 @@ def main(argv):
         for p in problems:
             print("[FAIL] " + p)
         print("       修复：python scripts/fetch_fonts.py --only %s（需联网或 --cache-dir），"
-              "再同步 web/fonts/README.md；见该文件「重新生成」。" % " ".join(LATIN_FONTS))
+              "再同步 web/fonts/README.md；见该文件「重新生成」。" % " ".join(LATIN_FONTS + [CJK_FONT]))
         return 1
-    print("[PASS] 界面文案用到的字符在分发字体里全部有字形（拉丁两款逐款核对）")
+    print("[PASS] 界面文案用到的字符在分发字体里全部有字形（拉丁两款与 Noto Sans SC 逐款核对）")
     return 0
 
 

@@ -302,7 +302,7 @@ juce_add_binary_data(SynchainBridgeWebAssets SOURCES
   web/i18n.js
   web/js/juce/index.js
   web/js/juce/check_native_interop.js  # sibling side-effect import of index.js
-  # Offline subset WOFF2, glyphs used by the UI only (~72 KiB total; built by scripts/fetch_fonts.py)
+  # Offline subset WOFF2, glyphs used by the UI only (~75 KiB total; built by scripts/fetch_fonts.py)
   # Bridge Sans = Source Sans 3 VF subset, Bridge Mono = DM Mono Medium subset. Both renamed: file
   # name, CSS family AND every woff2 `name` record except the attribution records (nameID 0/7/13/14,
   # kept verbatim per OFL-1.1 §2) carry neither the upstream Reserved Font Name nor the upstream

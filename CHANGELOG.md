@@ -11,24 +11,29 @@
 - **界面字体统一:词语改用 Source Sans 3,数值改用 DM Mono**(#85、#86;无契约变更):英文、法文界面里的正文、
   小标、状态词、按钮、提示与标题改用 Source Sans 3(分发名仍为 `Bridge Sans`,可变字重 400–700);数值与紧跟的
   单位、刻度、版本号改用 DM Mono Medium(分发名仍为 `Bridge Mono`)。品牌名与大数字仍用 Space Grotesk,汉字仍走
-  Noto Sans SC,这两个字体文件没有改动。英法小标不再全大写(字重 600、字距 0.025em,词条同步改成正常大小写,如
-  `Clients`、`Niveau`);品牌副标在英法界面写作 `DAW · Audio Bridge`。词和数值在同一个元素里时(底部版本号、缩放
-  确认的倒计时),词条保持整句,由代码把数值包进单独的 span。中文界面的布局、汉字与小标与改前一致,只有拉丁字母和
-  数字换了字形:两款新字体文件写入上一代子集的垂直度量(1025 / -275 / 0),行高与基线不变。仓内不再内嵌
-  IBM Plex Sans / IBM Plex Mono。
-- **字体来源、改名与许可登记**:Source Sans 3 取 adobe-fonts/source-sans 的 release `3.052R`,DM Mono 取 google/fonts
-  的固定提交;`scripts/fetch_fonts.py` 校验 sha256 后在本地子集化,并按 OFL-1.1 §3 改名(Source Sans 3 的保留字体名
-  为 “Source”;DM Mono 没有保留字体名,改名只为沿用分发名)。字符集补上法文排版要用的 « » ‘ ’ “ ”、U+202F、
-  U+00A0、– ° × −。`THIRD-PARTY-NOTICES.md`、`web/fonts/README.md`、`docs/webview-ui-pattern.md` 同步更新;
-  `REUSE.toml` 的 OFL-1.1 登记收窄到 `web/fonts/*.woff2`(同目录的 README 是本仓文档,改走本仓许可)。
+  Noto Sans SC。英法小标与状态词不再全大写(字重 600、字距 0.025em,词条同步改成正常大小写,如 `Clients`、
+  `Niveau`、`Online`、`En ligne`);品牌副标在英法界面写作 `DAW · Audio Bridge`。词和数值在同一个元素里时(底部
+  版本号、缩放确认的倒计时),词条保持整句,由代码把数值包进单独的 span。中文界面的小标、字重、字距沿用改前的样式;
+  两款新字体文件写入上一代子集的垂直度量(1025 / -275 / 0),行高与基线不变。仓内不再内嵌 IBM Plex Sans /
+  IBM Plex Mono。
+- **电平读数的负号改用减号 U+2212**(`−6.0`),不再用连字符。
+- **中文界面补齐缺字**:缩放确认弹窗、缓冲延迟、等待连接等文案用到的 26 个汉字和全角问号原来不在内嵌的 Noto Sans SC
+  子集里,会回退到宿主系统的中文字体,同一句话里混着两种字形;现在全部内嵌,
+  缩放确认弹窗因此高了 4px。原有汉字的字形没有变化。
+- **字体来源、改名与许可登记**:Source Sans 3 取 adobe-fonts/source-sans 的 release `3.052R`,DM Mono 与 Noto Sans SC
+  取 google/fonts 的固定提交(Noto 原先走 Google Fonts 的 `text=` 接口,无法复现);`scripts/fetch_fonts.py` 校验
+  sha256 后在本地子集化,并按 OFL-1.1 §3 改名(Source Sans 3 的保留字体名为 “Source”;DM Mono 没有保留字体名,改名
+  只为沿用分发名;Noto Sans SC 只裁字形、不改名)。拉丁字符集补上法文排版要用的 « » ‘ ’ “ ”、U+202F、U+00A0、– ° × −。
+  `THIRD-PARTY-NOTICES.md`、`web/fonts/README.md`、`docs/webview-ui-pattern.md` 同步更新;`REUSE.toml` 的 OFL-1.1
+  登记收窄到 `web/fonts/*.woff2`(同目录的 README 是本仓文档,改走本仓许可)。
 
 ### 内部工程(无契约变更)
 
 - `scripts/check-font-names.py` 加严:署名记录(nameID 0 / 7 / 13 / 14)以外的全部 name 记录都不得含保留字体名或
   上游族名;改名字体的登记名、垂直度量,以及版权行与 `THIRD-PARTY-NOTICES.md` 的 nameID 0 表逐字一致,一并断言;
   新增 `--self-test`(每条判据各做一份改坏的拷贝,必须变红)。原有断言全部保留。
-- 新增 `scripts/check-font-coverage.py`:界面文案用到的字符在分发字体里必须有字形(Noto Sans SC 已有的缺字逐个
-  登记,不许新增),接进本地 gates 的 gate 3b3;`compliance` workflow 未改。
+- 新增 `scripts/check-font-coverage.py`:界面文案用到的字符(拉丁、汉字、全角标点)在分发字体里必须有字形,没有豁免
+  名单。它和两个字体检查的自测都接进本地 gates(gate 3b3)与 `compliance` workflow。
 
 ### 持续集成
 

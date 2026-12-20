@@ -1458,7 +1458,7 @@
           const readDb = state.running ? meter.targetDb[i] : -Infinity;
           meter.dbEls[i].textContent =
             Number.isFinite(readDb) && readDb > DB_FLOOR
-              ? readDb.toFixed(1)
+              ? readDb.toFixed(1).replace("-", "\u2212") // 负号用 U+2212，不用连字符
               : "—";
         }
         meter.raf = requestAnimationFrame(meterTick);

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """生成 web/fonts/ 下的离线子集 WOFF2。
 
-四个文件，两条生成路径：
+四个文件：
 
 - Bridge Sans / Bridge Mono（拉丁正文 / 数值读数）：从钉死的上游源文件本地子集化，校验 sha256，不匹配即失败。
   - BridgeSans.woff2 = Source Sans 3 可变字体 Upright（adobe-fonts/source-sans 官方 release 3.052R 的 VF zip），
@@ -17,17 +17,20 @@
   CSS 族名不随上游变，要改就改干净。署名记录（nameID 0 版权、7 商标、13 许可证声明、14 许可证网址）逐字保留。
   两款的垂直度量（hhea 与 OS/2 typo 的 ascender / descender / lineGap）都写成上一代子集的 1025 / -275 / 0 并置
   USE_TYPO_METRICS（见 LINE_METRICS 与 set_line_metrics()），中文界面的行盒与基线才与改前一致。
-- Space Grotesk / Noto Sans SC：沿用 Google Fonts CSS2 `text=` 接口（Google 直接返回子集好的 WOFF2），
-  二进制原样落盘、不改名（Space Grotesk 无保留字体名；Noto Sans SC 的保留字体名 "Source" 不在其分发名里）。
+- Noto Sans SC（汉字）：同样从钉死的上游源文件（google/fonts 固定提交的可变字体）本地子集化、校验 sha256，
+  但**只裁字形**：wght 轴 100–900、垂直度量、name 表都与上游一致，不改名（保留字体名 "Source" 不在其分发名里）。
+- Space Grotesk：沿用 Google Fonts CSS2 `text=` 接口（Google 直接返回子集好的 WOFF2），二进制原样落盘、
+  不改名（无保留字体名）。
 
 拉丁两款的字符集 = LATIN（原有）∪ BRIDGE_TYPOGRAPHY（法文排版字符）∪ 界面文案里出现的全部非汉字字符
-（ui_chars() 从 web/ 的 html 文本节点与 placeholder/alt/value/label 属性、js 字符串字面量、css 字符串里提取，注释不算）。
-scripts/check-font-coverage.py 用同一份定义逐字核对分发的 woff2。生成后对每个改名字体做 fail-closed 复核
-（verify_font()）：呈现名无保留字体名 / 上游族名、署名记录与上游逐字相同、字符集全覆盖、可变轴范围正确、
-垂直度量等于 LINE_METRICS，任何一条不过都不写盘。
+（ui_chars() 从 web/ 的 html 文本节点与 placeholder/alt/value/label 属性、js 字符串字面量、css 字符串里提取，注释不算）；
+Noto Sans SC 的字符集 = LATIN ∪ 界面文案里出现的全部汉字与全角标点（cjk_charset()）。
+scripts/check-font-coverage.py 用同一份定义逐字核对分发的 woff2。生成后对每个本地子集化的字体做 fail-closed 复核：
+署名记录与上游逐字相同、字符集全覆盖、呈现名无保留字体名；改名的两款（verify_font()）再查上游族名、可变轴范围与
+垂直度量等于 LINE_METRICS，不改名的 Noto（verify_plain_font()）再查可变轴与垂直度量同上游。任何一条不过都不写盘。
 
 依赖:
-    本地子集化两款需要 fontTools + brotli（`pip install "fonttools[woff]"`）；Google 两款只用标准库；
+    本地子集化的三款需要 fontTools + brotli（`pip install "fonttools[woff]"`）；Space Grotesk 只用标准库；
     --print-charset 与 --help 不需要第三方库。同样的源文件 + 同版本的 fontTools / brotli 产出逐字节相同的文件。
 
 用法:
@@ -59,7 +62,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
 
 # ---- 字符集 ----------------------------------------------------------------
-# 拉丁（原有）：可打印 ASCII + 法语重音 + 用到的符号（· — …）。Space Grotesk / Noto Sans SC 仍用它。
+# 拉丁（原有）：可打印 ASCII + 法语重音 + 用到的符号（· — …）。Space Grotesk 与 Noto Sans SC 的拉丁部分仍用它。
 LATIN = ("".join(chr(c) for c in range(0x20, 0x7F))
          + "ÀÂÄÇÈÉÊËÎÏÔŒÙÛÜàâäçèéêëîïôœùûü"
          + "·—…")
@@ -74,12 +77,8 @@ BRIDGE_TYPOGRAPHY = (
 )
 # Bridge Sans / Bridge Mono 的固定字符表；生成与 check-font-coverage.py 再并上界面文案里提取的字符
 BRIDGE_LATIN_FIXED = LATIN + BRIDGE_TYPOGRAPHY
-# CJK：生成现在这份 NotoSansSC.woff2 时用的汉字（走 Google text= 路径；本仓此后未重生成该文件）。
-# 界面现在实际用到的汉字比这里多，缺的那些登记在 scripts/check-font-coverage.py 的 KNOWN_NOTO_GAPS；
-# 只拿这个常量重生成并不能补上缺字，要先把缺字并进来。
-CJK = "在线离客户端电平采样率声道立体单延迟本地口主控音量开始传输停止正到浏览器待机等中"
 
-# ---- 上游源文件（本地子集化两款）---------------------------------------------
+# ---- 上游源文件（本地子集化的三款）-------------------------------------------
 # 键 = 源文件名（--cache-dir 里按这个名字找）。url 钉到 release tag / 40 位提交；sha256 不匹配即失败。
 # member 非空表示源文件是 zip，取其中这一项并再校验一次 sha256（不解压到磁盘）。
 Source = namedtuple("Source", "url sha256 member member_sha256")
@@ -100,18 +99,27 @@ SOURCES = {
         None,
         None,
     ),
+    # 同一提交的 ofl/notosanssc/NotoSansSC[wght].ttf（缓存文件名去掉方括号）
+    "NotoSansSC-wght.ttf": Source(
+        "https://raw.githubusercontent.com/google/fonts/"
+        "bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+        "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+        None,
+        None,
+    ),
 }
 
 # ---- 输出表 -------------------------------------------------------------------
 # 输出文件名 = 分发名。kind = "google"：spec = (Google 上游家族+字重, 子集字符)；
-# kind = "local"：spec = (源文件名, 轴限制 {轴: (最小, 最大)} 或 None, U+202F 指向的码位或 None)，
-# 字符集固定为 bridge_latin_charset()，name 表按 RENAME 改名。
+# kind = "local"：spec = (源文件名, 轴限制 {轴: (最小, 最大)} 或 None, U+202F 指向的码位或 None)。登记在 RENAME 里的
+# 用 bridge_latin_charset()、按 RENAME 改 name 表并写 LINE_METRICS；没登记的（Noto Sans SC）用 cjk_charset()、只裁字形。
 OUTPUTS = {
     "SpaceGrotesk.woff2": ("google", ("Space Grotesk:wght@600", LATIN)),
     "BridgeSans.woff2":   ("local", ("VF-source-sans-3.052R.zip", {"wght": (400, 700)}, None)),
     "BridgeMono.woff2":   ("local", ("DMMono-Medium.ttf", None, 0x00A0)),
-    # 可变字重 400..700：CJK 字重跟随元素（小标签 400，立体声/开始传输 600 加粗）
-    "NotoSansSC.woff2":   ("google", ("Noto Sans SC:wght@400..700", CJK + LATIN)),
+    # 可变字重：CJK 字重跟随元素（小标签 400，立体声/开始传输 600 加粗）。轴不收窄：收窄会把变化量重新取整，
+    # 汉字轮廓会挪动零点几个单位；保留 100–900 则各字重的字形与上游逐点相同
+    "NotoSansSC.woff2":   ("local", ("NotoSansSC-wght.ttf", None, None)),
 }
 
 # ---- 改名 ----------------------------------------------------------------------
@@ -431,6 +439,17 @@ def bridge_latin_charset(root=ROOT, chars=None):
     return set(BRIDGE_LATIN_FIXED) | {c for c in chars if usable(c) and not is_cjk(c)}
 
 
+def cjk_charset(root=ROOT, chars=None):
+    """Noto Sans SC 必须覆盖的字符：LATIN ∪ 界面文案里的全部汉字与全角标点。"""
+    chars = ui_chars(root) if chars is None else chars
+    return set(LATIN) | {c for c in chars if usable(c) and is_cjk(c)}
+
+
+def local_charset(fname, root=ROOT, chars=None):
+    """本地子集化的文件各自的字符集：改名的拉丁两款与 Noto Sans SC 不同。"""
+    return (bridge_latin_charset if fname in RENAME else cjk_charset)(root, chars)
+
+
 # ---- 取源文件 ------------------------------------------------------------------
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
@@ -696,14 +715,54 @@ def verify_font(font, spec, attribution_before, charset, axes):
     return problems
 
 
+def _upstream_layout(font):
+    """只裁字形的字体不许变的排版数据：可变轴范围、hhea / OS/2 typo / win 垂直度量、fsSelection、字重、每 em 单位数。"""
+    hhea, os2 = font["hhea"], font["OS/2"]
+    return {
+        "可变轴": [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes] if "fvar" in font else [],
+        "hhea 度量": (hhea.ascent, hhea.descent, hhea.lineGap),
+        "OS/2 typo 度量": (os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap),
+        "OS/2 win 度量": (os2.usWinAscent, os2.usWinDescent),
+        "fsSelection": os2.fsSelection,
+        "usWeightClass": os2.usWeightClass,
+        "unitsPerEm": font["head"].unitsPerEm,
+    }
+
+
+# 不改名的本地子集：文件 -> 上游保留字体名（署名以外的 name 记录不得含它）
+PLAIN_RFN = {"NotoSansSC.woff2": "Source"}
+
+
+def verify_plain_font(font, rfn, attribution_before, layout_before, charset):
+    """不改名、只裁字形的字体的 fail-closed 复核；返回问题列表（空 = 通过）。"""
+    problems = ["nameID %d 含保留字体名 %r：%r" % (r.nameID, rfn, r.toUnicode()) for r in font["name"].names
+                if r.nameID not in NAME_IDS_ATTRIBUTION and rfn and rfn.casefold() in r.toUnicode().casefold()]
+    if _attribution(font) != attribution_before:
+        problems.append("署名记录（nameID 0 / 7 / 13 / 14）与上游不一致")
+    ids = {r.nameID for r in font["name"].names}
+    for nid in (0, 13, 14):
+        if nid not in ids:
+            problems.append("缺 nameID %d（OFL-1.1 §2 要求随分发保留版权与许可证）" % nid)
+    dangling = sorted(referenced_name_ids(font) - ids)
+    if dangling:
+        problems.append("fvar/STAT 引用的 nameID %s 不存在" % dangling)
+    after = _upstream_layout(font)
+    problems += ["%s 应与上游相同 %r，实际 %r" % (k, v, after[k]) for k, v in layout_before.items() if after[k] != v]
+    cmap = font.getBestCmap()
+    missing = sorted(c for c in charset if ord(c) not in cmap)
+    if missing:
+        problems.append("缺字 %s" % " ".join("U+%04X" % ord(c) for c in missing))
+    return problems
+
+
 def build_local(fname, data, charset):
     """把校验过的源字体子集化 → 收窄轴 → 写垂直度量 → 改名 → 指 U+202F → 复核，返回 woff2 字节。
-    复核不过即退出，不产出。"""
+    没登记在 RENAME 里的（Noto Sans SC）只子集化再复核。复核不过即退出，不产出。"""
     from fontTools import subset
     from fontTools.varLib import instancer
 
     _kind, (_src, axes, nnbsp) = OUTPUTS[fname]
-    spec = RENAME[fname]
+    spec = RENAME.get(fname)
     opts = subset.Options()
     # layout_features 用 fontTools 默认表：浏览器默认开启的特性（kern / liga / calt / ccmp / locl / mark / mkmk /
     # rvrn 等）全在里面；子集里用不到的查找表随字形一起裁掉
@@ -713,17 +772,20 @@ def build_local(fname, data, charset):
     opts.notdef_outline = True     # 缺字画方框而不是空白：方块看得见
     opts.glyph_names = False
     font = subset.load_font(io.BytesIO(data), opts)   # 不重算时间戳：同样的输入产出同样的字节
-    before = _attribution(font)
+    before, layout = _attribution(font), _upstream_layout(font)
     sub = subset.Subsetter(options=opts)
     sub.populate(text="".join(sorted(charset)))
     sub.subset(font)
-    if axes:
-        font = instancer.instantiateVariableFont(font, {k: tuple(v) for k, v in axes.items()})
-    set_line_metrics(font)   # 收窄轴之后写：instancer 会按新默认实例重算 MVAR 管到的字段
-    rename_font(font, spec)
-    if nnbsp is not None:
-        alias_nnbsp(font, nnbsp)
-    problems = verify_font(font, spec, before, charset, axes)
+    if spec is None:
+        problems = verify_plain_font(font, PLAIN_RFN[fname], before, layout, charset)
+    else:
+        if axes:
+            font = instancer.instantiateVariableFont(font, {k: tuple(v) for k, v in axes.items()})
+        set_line_metrics(font)   # 收窄轴之后写：instancer 会按新默认实例重算 MVAR 管到的字段
+        rename_font(font, spec)
+        if nnbsp is not None:
+            alias_nnbsp(font, nnbsp)
+        problems = verify_font(font, spec, before, charset, axes)
     if problems:
         raise SystemExit("!! %s 复核不通过，不写盘：\n   %s" % (fname, "\n   ".join(problems)))
     font.flavor = "woff2"
@@ -747,10 +809,10 @@ def build_google(fname):
 USAGE = """用法：python scripts/fetch_fonts.py [输出目录] [--only 文件名 ...] [--cache-dir 目录] [--verify] [--print-charset]
   输出目录          默认 <仓库根>/web/fonts。
   --only 文件名 ... 只重生成这些文件（%s）；不给时全部重生成。
-  --cache-dir 目录  本地子集化两款的源文件缓存：目录里有同名文件就用它（仍校验 sha256，不符即失败），
+  --cache-dir 目录  本地子集化三款的源文件缓存：目录里有同名文件就用它（仍校验 sha256，不符即失败），
                     没有就下载、校验后存进去。文件名见 SOURCES：%s。
   --verify          重新生成但不写盘，与输出目录里的现有文件逐字节比较，不同即非零退出。
-  --print-charset   只打印 Bridge Sans / Bridge Mono 的字符集与来源，不联网、不写文件。
+  --print-charset   只打印各款本地子集的字符集与来源，不联网、不写文件。
   --help, -h        打印本说明。""" % (" ".join(OUTPUTS), " ".join(SOURCES))
 
 
@@ -802,6 +864,9 @@ def print_charset():
     for c in extra:
         print("   U+%04X %r  来自 %s" % (ord(c), c, ", ".join(sorted(chars[c]))))
     print("".join(sorted(latin)))
+    cjk = cjk_charset(chars=chars) - set(LATIN)
+    print("Noto Sans SC 字符集：LATIN %d 个，界面文案里的汉字与全角标点 %d 个" % (len(set(LATIN)), len(cjk)))
+    print("".join(sorted(cjk)))
 
 
 def main(argv):
@@ -811,15 +876,16 @@ def main(argv):
         return 0
     out = os.path.abspath(args["out"] or DEFAULT_OUT)
     targets = args["only"] or list(OUTPUTS)
-    charset = bridge_latin_charset() if any(OUTPUTS[t][0] == "local" for t in targets) else None
+    chars = ui_chars() if any(OUTPUTS[t][0] == "local" for t in targets) else None
     if not args["verify"]:
         os.makedirs(out, exist_ok=True)
     differ = []
     for fname in targets:
         kind, spec = OUTPUTS[fname]
         if kind == "local":
-            data = build_local(fname, load_source(spec[0], args["cache_dir"]), charset)
-            note = "  (name 表已改名为 %r，复核通过)" % RENAME[fname].family
+            data = build_local(fname, load_source(spec[0], args["cache_dir"]), local_charset(fname, chars=chars))
+            note = ("  (name 表已改名为 %r，复核通过)" % RENAME[fname].family if fname in RENAME
+                    else "  (只裁字形、不改名，复核通过)")
         else:
             data = build_google(fname)
             note = ""

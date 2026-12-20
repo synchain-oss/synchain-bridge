@@ -9,7 +9,7 @@
 // UI（index.html）通过 applyI18n(root, lang) 刷新所有静态 [data-t] 标签；
 // 动态文案（状态/声道/按钮/提示）由 index.html 调 dict(lang) 自行渲染。
 // 写词条的约定（字体角色见 web/styles.css）：
-//   · 英文 / 法文的小标写正常大小写（Clients、Niveau），不全大写；缩写（DAW、dBFS）照原样。
+//   · 英文 / 法文的小标与状态词写正常大小写（Clients、En ligne），不全大写；缩写（DAW、dBFS）照原样。
 //   · 句子里要填数值时写成带 {n} 占位符的整句，不拆成几段拼（三种语言语序不同）；
 //     数值连同紧跟的单位另用一个格式词条（如 scaleKeepSecs），由代码包进 span 走等宽数字字体。
 //   · 法文问号等前面的空格用窄不换行空格 U+202F（写成 \u202f 转义，肉眼看得出）。
@@ -44,9 +44,9 @@ export const T = {
     cancel: "取消",
   },
   en: {
-    online: "ONLINE",
-    offline: "OFFLINE",
-    waiting: "WAITING",
+    online: "Online",
+    offline: "Offline",
+    waiting: "Waiting",
     tagline: "DAW · Audio Bridge",
     clients: "Clients",
     level: "Level",
@@ -71,9 +71,9 @@ export const T = {
     cancel: "Cancel",
   },
   fr: {
-    online: "EN LIGNE",
-    offline: "HORS LIGNE",
-    waiting: "EN ATTENTE",
+    online: "En ligne",
+    offline: "Hors ligne",
+    waiting: "En attente",
     tagline: "DAW · Audio Bridge",
     clients: "Clients",
     level: "Niveau",

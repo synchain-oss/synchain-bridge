@@ -141,3 +141,10 @@ jobs:
         run: |
           pip install --quiet fonttools brotli
           python scripts/check-font-names.py
+      - name: Font glyph coverage + font check self-tests
+        # 与本地 gate 3b3 同参:界面文案用到的字符在分发字体里必须都有字形(改了词条没重跑子集时,新字会落到系统字体,
+        # 看 diff 看不出来);两个字体检查的自测在临时目录里跑改坏的拷贝,必须变红。依赖已由上一步装好。
+        run: |
+          python scripts/check-font-coverage.py
+          python scripts/check-font-coverage.py --self-test
+          python scripts/check-font-names.py --self-test
