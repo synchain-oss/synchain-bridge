@@ -38,7 +38,7 @@ npm run serve:python
 
 ## What you should see
 
-1. Click **Start Bridge** — the status pill turns green (ONLINE).
+1. Click **Start Bridge** — the status pill turns green (Online).
 2. The L/R meters pulse with the mock sine wave.
 3. Readout shows sample rate **48.0 kHz**, **stereo**, latency **≈5.3 ms**.
 4. The language switcher (中 / EN / FR) works and is persisted in the preview.

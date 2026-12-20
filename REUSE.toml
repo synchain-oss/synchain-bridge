@@ -14,8 +14,9 @@ path = "web/js/juce/**"
 SPDX-FileCopyrightText = "Raw Material Software Limited"
 SPDX-License-Identifier = "AGPL-3.0-or-later"   # 随 JUCE 许可,不加 Synchain 版权头
 
+# 只登记字体文件本身;同目录的 README.md 是本仓写的说明文档,走 ① 兜底(GPL-3.0-or-later / Synchain)
 [[annotations]]
-path = "web/fonts/**"
+path = "web/fonts/*.woff2"
 SPDX-FileCopyrightText = "见 THIRD-PARTY-NOTICES.md 的字体家族版权行"
 SPDX-License-Identifier = "OFL-1.1"
 
