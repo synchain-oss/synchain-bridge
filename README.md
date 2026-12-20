@@ -9,7 +9,7 @@
 
 ## What it does
 
-Synchain Bridge is an **audio plugin** — VST3 on Windows and macOS, Audio Unit (AU) on macOS, and AAX for Avid Pro Tools (Beta: Windows x64 since v1.6.0, macOS arm64 since v1.6.1) — that captures a stereo bus from your DAW and streams it, losslessly as PCM, to remote collaborators over a local WebSocket:
+Synchain Bridge is an **audio plugin** — VST3 on Windows and macOS, Audio Unit (AU) on macOS, and AAX for Avid Pro Tools (Beta: Windows x64 since v1.6.0, macOS arm64 since v1.6.2) — that captures a stereo bus from your DAW and streams it, losslessly as PCM, to remote collaborators over a local WebSocket:
 
 ```
 DAW → Synchain Bridge (PCM float32) → WebSocket (127.0.0.1) → browser → AudioWorklet → LiveKit Opus → server
@@ -78,7 +78,7 @@ Prebuilt builds for both platforms are on [GitHub Releases](https://github.com/s
 
 Every asset ships a matching `.sha256`. The macOS builds are **Apple Silicon only**; the VST3/AU zip is **neither signed nor notarized**, and the macOS AAX is PACE-signed but not notarized — see [Known limitations on macOS](#known-limitations-on-macos), [Known limitations in Pro Tools (AAX)](#known-limitations-in-pro-tools-aax) and the quarantine steps below.
 
-The AAX zips (Beta) are attached starting with v1.6.0 for Windows x64 and v1.6.1 for macOS arm64; later releases use the same names with their own version (`SynchainBridge-AAX-vX.Y.Z-win64.zip`, `SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip`). They are PACE-signed by the maintainer on a local machine (the macOS one on a Mac) and added by hand to the release that CI drafts, so they can appear later than the VST3/AU zips of the same release. A file named `*-UNSIGNED.zip` (CI artifacts `aax-unsigned-win64` / `aax-unsigned-macos-arm64`) is the unsigned input to that signing step, **not a release** — retail Pro Tools will not load it.
+The AAX zips (Beta) are attached starting with v1.6.0 for Windows x64 and v1.6.2 for macOS arm64; later releases use the same names with their own version (`SynchainBridge-AAX-vX.Y.Z-win64.zip`, `SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip`). They are PACE-signed by the maintainer on a local machine (the macOS one on a Mac) and added by hand to the release that CI drafts, so they can appear later than the VST3/AU zips of the same release. A file named `*-UNSIGNED.zip` (CI artifacts `aax-unsigned-win64` / `aax-unsigned-macos-arm64`) is the unsigned input to that signing step, **not a release** — retail Pro Tools will not load it.
 
 The plugin uses dedicated manufacturer/plugin codes (`Snch` / `Snb1`), so DAWs see it as an independent plugin. Changing these codes would generate a new VST3 unique ID (and a new AU component identity) and orphan existing projects — **never alter them, on either platform**. AAX uses the same two codes as its manufacturer / product IDs, plus the AAX identifier `com.synchain.bridge` (the same string as the bundle ID), so the same rule applies to AAX.
 
@@ -252,4 +252,4 @@ Complete corresponding source for every released binary is available in this rep
 
 ## Status
 
-Windows x64 (VST3) shipped first. macOS on Apple Silicon (VST3 + AU) has been published since v1.5.0 as a prebuilt Release asset alongside the Windows zip — unsigned and arm64 only; signing/notarization comes in a later release. AAX (Pro Tools, Beta) is available for Windows x64 since v1.6.0 and for macOS arm64 since v1.6.1 — PACE-signed by the maintainer and uploaded by hand. See [`CHANGELOG.md`](CHANGELOG.md) for the version history.
+Windows x64 (VST3) shipped first. macOS on Apple Silicon (VST3 + AU) has been published since v1.5.0 as a prebuilt Release asset alongside the Windows zip — unsigned and arm64 only; signing/notarization comes in a later release. AAX (Pro Tools, Beta) is available for Windows x64 since v1.6.0 and for macOS arm64 since v1.6.2 — PACE-signed by the maintainer and uploaded by hand. See [`CHANGELOG.md`](CHANGELOG.md) for the version history.
