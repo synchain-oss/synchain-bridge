@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 """断言 web/fonts/ 下分发的 woff2 `name` 表合乎 OFL-1.1：保留字体名、改名是否改干净、署名是否随分发；
-另守两款改名字体的垂直度量（判据 6）。
+另守两款改名字体的垂直度量（判据 6），以及只裁字形的 Noto Sans SC 与上游一致（判据 7）。
 
 §3 限制的是「呈现给用户的主字体名」——字体 `name` 表里的家族名 / 子族 / 唯一 ID / 全名 /
 PostScript 名 / 排版家族与子族等(PRESENTED_IDS),不只是文件名与 CSS family。
@@ -16,7 +16,8 @@ PostScript 名 / 排版家族与子族等(PRESENTED_IDS),不只是文件名与 C
 判据:
   1. 登记齐全:目录里的 woff2、本脚本的 RESERVED、fetch_fonts.OUTPUTS 三者一一对应;
      改名登记(fetch_fonts.RENAME)里的保留字体名与 RESERVED 一致;本脚本的 RENAMED 与 fetch_fonts.RENAME
-     一一对应、分发族名与上游族名一致,且这些文件在 OUTPUTS 里是本地子集化(kind "local")。
+     一一对应、分发族名与上游族名一致,且这些文件在 OUTPUTS 里是本地子集化(kind "local");
+     本脚本的 UPSTREAM_LAYOUT 与 fetch_fonts.PLAIN_RFN(只裁字形、不改名的本地子集)同样一一对应。
   2. 有保留字体名(RFN)的字体:署名记录(ATTRIBUTION_IDS)以外的**每一条** name 记录都不含 RFN
      (大小写不敏感;覆盖 PRESENTED_IDS,也覆盖 fvar 命名实例名、STAT 引用的 ≥256 名字与其余记录)。
   3. 改了名的字体(本脚本 RENAMED 登记的 Bridge Sans / Bridge Mono):署名以外的每一条 name 记录都不提上游族名
@@ -31,6 +32,9 @@ PostScript 名 / 排版家族与子族等(PRESENTED_IDS),不只是文件名与 C
      lineGap 都是 1025 / -275 / 0,OS/2 fsSelection 置 USE_TYPO_METRICS(version ≥ 4),usWinAscent / usWinDescent
      不小于 1025 / 275,MVAR 不带纵向度量的变化量。中文界面的行盒高度与基线与改前一致靠它;写在字体文件里而不是
      CSS 的 ascent-/descent-/line-gap-override,较早的 WebKit(macOS 的 WKWebView)才会照样生效。
+  7. 只裁字形、不改名的字体(UPSTREAM_LAYOUT 登记的 Noto Sans SC):nameID 0/7/13/14 都在且非空,族名与 PostScript 名、
+     hhea / OS/2 typo / win 垂直度量、可变轴范围都等于登记的上游值。THIRD-PARTY-NOTICES.md 写了「name 表、垂直度量、
+     wght 轴不动」,靠它守住:绕开 fetch_fonts.py 手工子集化(常用工具默认丢掉 7 / 13 / 14)会在这里判红。
 
 nameID 0(版权) / 7(商标) / 13(许可证声明) / 14(许可证网址)**不参与 2、3 的名字断言**:OFL 惯例的版权行
 本身就写着 "with Reserved Font Name ...",商标声明写着 "Source is a trademark of Adobe",那是 §2 要求
@@ -56,7 +60,7 @@ for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
-import fetch_fonts as ff  # noqa: E402 —— 只用它的登记表(OUTPUTS / RENAME),判定谓词本文件自写
+import fetch_fonts as ff  # noqa: E402 —— 只用它的登记表(OUTPUTS / RENAME / PLAIN_RFN),判定谓词本文件自写
 
 # 分发文件 -> 上游保留字体名(RFN)。None = 上游版权行不含 "with Reserved Font Name",
 # 名字不受 §3 限制。逐家族核验依据见 THIRD-PARTY-NOTICES.md 的字体表与「RFN 逐家族核验」。
@@ -72,6 +76,17 @@ RESERVED = {
 RENAMED = {
     "BridgeSans.woff2": ("Bridge Sans", "Source Sans"),
     "BridgeMono.woff2": ("Bridge Mono", "DM Mono"),
+}
+
+# 判据 7:只裁字形、不改名的本地子集 -> 上游的值(钉死的 NotoSansSC[wght].ttf 实测)。独立写一份,不从生成侧推
+UPSTREAM_LAYOUT = {
+    "NotoSansSC.woff2": {
+        "names": {1: "Noto Sans SC Thin", 4: "Noto Sans SC Thin", 6: "NotoSansSC-Thin", 16: "Noto Sans SC", 17: "Thin"},
+        "hhea ascender / descender / lineGap": (1160, -288, 0),
+        "OS/2 sTypoAscender / sTypoDescender / sTypoLineGap": (880, -120, 0),
+        "OS/2 usWinAscent / usWinDescent": (1160, 288),
+        "可变轴 (标签, 最小, 默认, 最大)": [("wght", 100, 100, 900)],
+    },
 }
 
 # 呈现名:家族 / 子族 / 唯一 ID / 全名 / PostScript 名 / Mac 全名 / 排版家族与子族 / WWS 家族与子族 /
@@ -152,6 +167,24 @@ def metric_problems(fname, font):
     return out
 
 
+def upstream_layout_problems(fname, font, by_id):
+    """判据 7:只裁字形的字体,署名、呈现名、垂直度量与可变轴都与上游相同。"""
+    hhea, os2, want = font["hhea"], font["OS/2"], UPSTREAM_LAYOUT[fname]
+    out = ["%s 缺 nameID %d:只裁字形的子集应逐字保留上游的署名记录" % (fname, nid)
+           for nid in ATTRIBUTION_IDS if not any(v.strip() for v in by_id.get(nid, ()))]
+    out += ["%s nameID %d 应为上游的 %r,实际 %r" % (fname, nid, v, sorted(by_id.get(nid, ())))
+            for nid, v in sorted(want["names"].items()) if by_id.get(nid, set()) != {v}]
+    got = {
+        "hhea ascender / descender / lineGap": (hhea.ascent, hhea.descent, hhea.lineGap),
+        "OS/2 sTypoAscender / sTypoDescender / sTypoLineGap":
+            (os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap),
+        "OS/2 usWinAscent / usWinDescent": (os2.usWinAscent, os2.usWinDescent),
+        "可变轴 (标签, 最小, 默认, 最大)":
+            [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes] if "fvar" in font else [],
+    }
+    return out + ["%s 的 %s 应与上游相同 %s,实际 %s" % (fname, k, want[k], v) for k, v in got.items() if v != want[k]]
+
+
 def referenced_ids(font):
     ids = set()
     if "fvar" in font:
@@ -194,6 +227,15 @@ def registry_problems(reserved, renamed):
         kind = ff.OUTPUTS.get(f, (None,))[0]
         if kind != "local":
             out.append("%s:改名字体须本地子集化(fetch_fonts.OUTPUTS 的 kind 应为 'local',实际 %r)" % (f, kind))
+    for f in sorted(set(UPSTREAM_LAYOUT) | set(ff.PLAIN_RFN)):
+        if f not in UPSTREAM_LAYOUT or f not in ff.PLAIN_RFN:
+            out.append("%s:只裁字形的字体要同时登记在本脚本 UPSTREAM_LAYOUT 与 fetch_fonts.PLAIN_RFN" % f)
+        elif ff.PLAIN_RFN[f] != reserved.get(f):
+            out.append("%s:RESERVED 的保留字体名 %r 与 fetch_fonts.PLAIN_RFN 的 %r 不一致" % (f, reserved.get(f), ff.PLAIN_RFN[f]))
+    for f, (kind, _spec) in sorted(ff.OUTPUTS.items()):
+        if (kind == "local") != (f in renamed or f in UPSTREAM_LAYOUT):
+            out.append("%s:OUTPUTS 的 kind 是 %r,与登记不符(本地子集化的文件须登记在 RENAMED 或 UPSTREAM_LAYOUT,"
+                       "其余不许登记)" % (f, kind))
     return out
 
 
@@ -252,6 +294,8 @@ def font_problems(fname, font, reserved, nameid0, renamed=None):
             if not any(v.strip() for v in by_id.get(nid, ())):
                 out.append("%s 缺 nameID %d(%s),OFL-1.1 §2 要求随分发保留" % (fname, nid, what))
         out += metric_problems(fname, font)
+    if fname in UPSTREAM_LAYOUT:
+        out += upstream_layout_problems(fname, font, by_id)
 
     dangling = sorted(referenced_ids(font) - set(by_id))
     if dangling:
@@ -299,7 +343,7 @@ def find_problems(font_dir, notices, reserved=None, log=print, renamed=None):
                 fname,
                 "署名以外的 name 记录均不含 %r" % rfn if rfn else "上游无保留字体名",
                 ";已改名为 %r,不残留 %r;垂直度量 %d / %d / %d" % (tuple(names) + LINE_METRICS)
-                if names else ""))
+                if names else ";署名、呈现名、垂直度量与可变轴同上游" if fname in UPSTREAM_LAYOUT else ""))
     return problems
 
 
@@ -338,7 +382,10 @@ def self_test():
             return find_problems(tmp, notices if notices_text is None else notices_text, reserved, log=quiet,
                                  renamed=renamed)
         finally:
-            shutil.rmtree(tmp, onerror=lambda _f, p, e: print("临时目录没清掉:%s:%s" % (p, e[1]), file=sys.stderr))
+            try:
+                shutil.rmtree(tmp)
+            except OSError as exc:
+                print("临时目录没清掉:%s" % exc, file=sys.stderr)
 
     def set_name(nid, value):
         def edit(font):
@@ -372,6 +419,9 @@ def self_test():
         recs.append(rec)
         recs.sort(key=lambda r: r.ValueTag)
         font["MVAR"].table.ValueRecordCount = len(recs)
+
+    def narrow_axis(font):
+        font["fvar"].axes[0].maxValue = 700
 
     sans_ps_medium = None
     with TTFont(os.path.join(font_dir, "BridgeSans.woff2")) as f:
@@ -410,6 +460,12 @@ def self_test():
         ("Bridge Mono 某条厂商记录提到上游名", "BridgeMono.woff2", set_name(10, "DM Mono by Colophon")),
         ("Noto Sans SC 族名含 RFN", "NotoSansSC.woff2", set_name(1, "Source Han Sans SC")),
         ("Noto Sans SC 非呈现名记录含 RFN", "NotoSansSC.woff2", set_name(5, "Version 2.004;Source")),
+        ("Noto Sans SC 缺商标声明 nameID 7", "NotoSansSC.woff2", drop_name(7)),
+        ("Noto Sans SC 缺许可证声明 nameID 13", "NotoSansSC.woff2", drop_name(13)),
+        ("Noto Sans SC 族名不是上游名", "NotoSansSC.woff2", set_name(1, "Foo")),
+        ("Noto Sans SC hhea ascender 被改", "NotoSansSC.woff2", set_attr("hhea", ascent=1025)),
+        ("Noto Sans SC typo ascender 被改", "NotoSansSC.woff2", set_attr("OS/2", sTypoAscender=1025)),
+        ("Noto Sans SC 的 wght 轴被收窄", "NotoSansSC.woff2", narrow_axis),
     ]
     for label, fname, edit in cases:
         if not run(fname, edit):
@@ -420,6 +476,8 @@ def self_test():
     # Bridge Mono 原样经 fontTools 存一遍不应变红:上面 Bridge Mono 的坏样例变红是因为改坏的那一处,不是存盘本身
     if run("BridgeMono.woff2", lambda _font: None):
         fails.append("Bridge Mono 原样存一遍就变红(坏样例因此失去意义)")
+    if run("NotoSansSC.woff2", lambda _font: None):
+        fails.append("Noto Sans SC 原样存一遍就变红(坏样例因此失去意义)")
     mono_row = re.compile(r"^[ \t]*\|[ \t]*`web/fonts/BridgeMono\.woff2`[ \t]*\|.*\n", re.M)
     first_row = re.compile(r"^([ \t]*\|[ \t]*)`(web/fonts/[^`]+)`", re.M)
     notices_cases = [
@@ -464,6 +522,9 @@ def self_test():
          dict(ff.RENAME, **{"BridgeMono.woff2": ff.RENAME["BridgeMono.woff2"]._replace(upstream="Other Mono")})),
         ("fetch_fonts.OUTPUTS 把 Bridge Mono 改成 Google 接口子集(不改名、不写度量)", "OUTPUTS",
          dict(ff.OUTPUTS, **{"BridgeMono.woff2": ("google", ("DM Mono:wght@500", ff.LATIN))})),
+        ("fetch_fonts.OUTPUTS 把 Noto Sans SC 改回 Google 接口子集(来源不再钉死)", "OUTPUTS",
+         dict(ff.OUTPUTS, **{"NotoSansSC.woff2": ("google", ("Noto Sans SC:wght@400..700", ff.LATIN))})),
+        ("fetch_fonts.PLAIN_RFN 删掉 Noto Sans SC", "PLAIN_RFN", without(ff.PLAIN_RFN, "NotoSansSC.woff2")),
     ]
     for label, attr, value in registry_cases:
         if not run_with(attr, value):
@@ -474,7 +535,7 @@ def self_test():
         for f in fails:
             print("[FAIL] 自测:" + f)
         return 1
-    print("[PASS] check-font-names 自测通过(坏样例 %d、正例 3)" % (len(cases) + len(notices_cases) + len(registry_cases) + 4))
+    print("[PASS] check-font-names 自测通过(坏样例 %d、正例 4)" % (len(cases) + len(notices_cases) + len(registry_cases) + 4))
     return 0
 
 

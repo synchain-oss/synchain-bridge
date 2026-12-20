@@ -113,7 +113,8 @@ ixwebsocket / mbedtls / zlib 三行的版本、以及**闭包集合本身**(本 
     - Bridge Mono:取 google/fonts 固定提交的 DMMono-Medium.ttf(静态 500);同一字符集子集化;上游没有
       U+202F(窄不换行空格),把它映射到 U+00A0 的字形;按上文改名。
     - Noto Sans SC:取 google/fonts 固定提交的 NotoSansSC[wght].ttf,只裁字形 —— 子集到原有拉丁字符表加界面文案里
-      出现的全部汉字与全角标点;wght 轴(100–900)、垂直度量与 name 表不动,保留下来的字形在各字重下的轮廓与前进宽度和上游逐点相同。
+      出现的全部汉字与全角标点;wght 轴(100–900)、垂直度量与 name 表不动,保留下来的字形在各字重下的轮廓与前进宽度和上游逐点相同;
+      OpenType 特性按 fontTools 默认特性表保留,默认关闭的 aalt / dlig / fwid / hwid / palt / pwid 等去掉。
     - 改名的两款都不改字形设计与 hinting(DM Mono 的 hinting 原样保留,Source Sans 3 的可变 TTF 上游未 hint)。水平度量:
       Bridge Mono 每个字形的轮廓与前进宽度都与上游相同;Bridge Sans 在默认字重 400 下前进宽度与上游一致,但收窄轴时
       fontTools 要把各字重的变化量相对新默认实例重新取整成整数,500 / 600 / 700 下约 20 个字形的前进宽度与上游同字重

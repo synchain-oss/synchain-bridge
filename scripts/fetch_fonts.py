@@ -777,6 +777,8 @@ def build_local(fname, data, charset):
     sub.populate(text="".join(sorted(charset)))
     sub.subset(font)
     if spec is None:
+        if fname not in PLAIN_RFN:
+            raise SystemExit("!! %s 是本地子集，但 RENAME 和 PLAIN_RFN 都没登记它（改名分发登记前者，只裁字形登记后者）" % fname)
         problems = verify_plain_font(font, PLAIN_RFN[fname], before, layout, charset)
     else:
         if axes:

@@ -1419,6 +1419,12 @@
         }
       }
 
+      // 读数保留一位小数；负号用 U+2212（不用连字符），四舍五入后是 0 的不带负号。
+      function formatDb(db) {
+        const s = db.toFixed(1);
+        return s === "-0.0" ? "0.0" : s.replace("-", "\u2212");
+      }
+
       function meterTick(now) {
         const dt = Math.max(0, (now - meter.lastTick) / 1000);
         meter.lastTick = now;
@@ -1458,7 +1464,7 @@
           const readDb = state.running ? meter.targetDb[i] : -Infinity;
           meter.dbEls[i].textContent =
             Number.isFinite(readDb) && readDb > DB_FLOOR
-              ? readDb.toFixed(1).replace("-", "\u2212") // 负号用 U+2212，不用连字符
+              ? formatDb(readDb)
               : "—";
         }
         meter.raf = requestAnimationFrame(meterTick);

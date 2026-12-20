@@ -133,6 +133,13 @@ def extractor_cases():
     ]
 
 
+def remove_tree(path):
+    try:
+        shutil.rmtree(path)
+    except OSError as exc:
+        print("临时目录没清掉：%s" % exc, file=sys.stderr)
+
+
 def self_test():
     fails = []
     for label, fn, src, want in extractor_cases():
@@ -167,7 +174,7 @@ def self_test():
                     font.close()
             return find_problems(ROOT, tmp, log=quiet)
         finally:
-            shutil.rmtree(tmp, onerror=lambda _f, p, e: print("临时目录没清掉：%s：%s" % (p, e[1]), file=sys.stderr))
+            remove_tree(tmp)
 
     def with_text(append):
         tmp = tempfile.mkdtemp(prefix="bridge-font-coverage-")
@@ -178,7 +185,7 @@ def self_test():
                 f.write("\n" + append + "\n")
             return find_problems(tmp, fonts_dir, log=quiet)
         finally:
-            shutil.rmtree(tmp, onerror=lambda _f, p, e: print("临时目录没清掉：%s：%s" % (p, e[1]), file=sys.stderr))
+            remove_tree(tmp)
 
     first, second = LATIN_FONTS[0], LATIN_FONTS[-1]
     bad = [

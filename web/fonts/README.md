@@ -70,7 +70,8 @@
   （默认实例 400；命名实例 400 / 500 / 600 / 700；OS/2 的 usWeightClass 与 fsSelection 的 REGULAR 位按 400 Regular 写），
   `@font-face` 声明 `font-weight: 400 700`，界面用 400 与 600。
 - **Bridge Mono**：DM Mono 上游只有 300 / 400 / 500 三档静态文件，读数统一用 **Medium 500**（与同系列插件一致）；
-  `@font-face` 声明 `font-weight: 400 500`，区间内的请求都落到这一档内嵌字形。
+  `@font-face` 声明 `font-weight: 400 500`，区间内的请求都落到这一档内嵌字形。`styles.css` 里 `.vb-num` 的
+  `word-spacing: -0.4em` 按它的空格宽 0.6em 算，换字体时要一起改。
 - **Space Grotesk** 只有 600 一档；**Noto Sans SC** 为可变字重，CJK 字重跟随元素；wght 轴保留上游的
   100–900 不收窄（收窄会把各字重的变化量重新取整，汉字轮廓跟着挪），各字重的轮廓与前进宽度和上游逐点相同。
 
@@ -87,15 +88,18 @@ usWinAscent / usWinDescent 只放大不缩小（现为 1025 / 326 与 1025 / 310
 WebKit 很晚才支持这三项描述符（[WebKit bug 219735](https://bugs.webkit.org/show_bug.cgi?id=219735)），插件支持的
 macOS 11 起的不少系统版本都会忽略它们。度量写在字体文件里，WebView2（DirectWrite 在置了 USE_TYPO_METRICS 时读
 OS/2 typo）和 WKWebView（CoreText 读 hhea）都按同一组值排版，上一版子集也是这么带的。Edge 实测：中文界面在设备像素比
-1 / 1.5 / 2 下，停止与传输中两种状态的卡片 33%–300% 各缩放档，元素框的位置与大小、每个汉字的字框都与换字体前相同。
-缩放确认弹窗例外：它的汉字原来回退到系统中文字体，改由内嵌 Noto Sans SC 显示后，行盒按 Noto 的度量算，弹窗高了 4px。
+1 / 1.5 / 2 下，停止与传输中两种状态的卡片 33%–300% 各缩放档，换这两款字体前后，元素框的位置与大小、每个汉字的字框都相同。
+例外是后来补进 Noto Sans SC 子集的 26 个汉字和全角问号：它们原来回退到系统中文字体，改由内嵌字形显示后，
+含这些字的文案（「缓冲延迟」「等待连接」、等待状态的提示句）在部分缩放档位会差 1–2px，缩放确认弹窗高了 4px。
 
 ## 保留的 OpenType 特性
 
 子集用 fontTools 的默认特性表，浏览器默认开启的特性（`kern` / `liga` / `calt` / `ccmp` / `locl` / `mark` / `mkmk` /
 `rvrn` 等）都在里面；查找表随字形一起裁剪，子集里用不到的会被裁掉。当前分发文件里实际剩下：
 Bridge Sans = GSUB `ccmp` `dnom` `frac` `liga` `locl` `numr`、GPOS `kern`；Bridge Mono = GSUB `frac` `locl`
-（DM Mono 本来就没有 `kern` / `liga`，组合附加符号不在字符集里，所以 `mark` / `mkmk` 没有可留的查找）。
+（DM Mono 本来就没有 `kern` / `liga`，组合附加符号不在字符集里，所以 `mark` / `mkmk` 没有可留的查找）；
+Noto Sans SC = GSUB `ccmp` `liga` `locl` `vert` `vrt2`、GPOS `halt` `kern` `vhal` `vpal`（上游的 `palt` / `pwid` / `fwid` /
+`hwid` / `dlig` / `aalt` 等默认关闭的特性不在默认特性表里，已去掉；界面要用时先改生成脚本）。
 不改字形设计与 hinting（DM Mono 的 hinting 原样保留，Source Sans 3 的可变 TTF 上游未 hint）。Bridge Mono 每个字形的
 轮廓与前进宽度都与上游相同；Bridge Sans 在默认字重 400 下前进宽度与上游一致，收窄轴时 fontTools 要把各字重的变化量
 相对新的默认实例重新取整成整数，500 / 600 / 700 下约 20 个字形的前进宽度与上游同字重实例差 1/1000 em、
@@ -143,7 +147,9 @@ python scripts/check-font-coverage.py --self-test
 
 > 新增字体家族时，除了本表与 `THIRD-PARTY-NOTICES.md`（含「分发文件 nameID 0」表），还要把它登记进
 > `scripts/fetch_fonts.py` 的 `OUTPUTS` 与 `scripts/check-font-names.py` 的 `RESERVED`；要改名分发的，再同时登记进
-> `fetch_fonts.py` 的 `RENAME` 与 `check-font-names.py` 的 `RENAMED`（后者决定改名与垂直度量两条判据管哪些文件）——
+> `fetch_fonts.py` 的 `RENAME` 与 `check-font-names.py` 的 `RENAMED`（后者决定改名与垂直度量两条判据管哪些文件）；
+> 本地子集化但不改名的，登记进 `fetch_fonts.py` 的 `PLAIN_RFN` 与 `check-font-names.py` 的 `UPSTREAM_LAYOUT`。
+> 本地子集化的还要在 `SOURCES` 里钉好来源——
 > 目录里出现未登记的 `.woff2` 或两边登记不一致都会直接让门禁失败。
 > 注意：`Noto Sans SC` 只挂在 `--ff-sans/--ff-mono/--ff-grotesk` 三条栈的**拉丁字体之后**——
 > 拉丁字体无 CJK 字形，浏览器按栈逐字回退到 Noto，离线确定性渲染、不依赖宿主系统 CJK 字体。
