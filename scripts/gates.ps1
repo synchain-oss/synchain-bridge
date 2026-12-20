@@ -10,7 +10,7 @@
   ixwebsocket 两平台版本一致性(gate 3g:vcpkg.json override ↔ CMakeLists.txt IXWEBSOCKET_TAG 注释,与 compliance.yml 同参)、
   vcpkg 安装版本断言(gate 4b:configure 后 <BuildDir>/vcpkg_installed/vcpkg/status ↔ vcpkg.json override 与
   THIRD-PARTY-NOTICES.md,经 scripts/assert-vcpkg-installed.ps1 与 ci.yml / release.yml 共用同一份逻辑)、
-  字体 name 表 RFN 断言(gate 3b2,与 compliance.yml 同参)、PCM 帧头组帧接线断言(gate 3f:
+  字体 name 表 RFN 断言(gate 3b2,与 compliance.yml 同参)、字体缺字与字体检查自测(gate 3b3,仅本地)、PCM 帧头组帧接线断言(gate 3f:
   src/VstBridgeServer.cpp 必须经 src/PcmFrame.h 组帧,与 compliance.yml 同构)与零依赖纯逻辑自测
   (gate 5b:Origin 白名单 + PCM 帧头 golden,与 compliance.yml 同源同用例)。
   签名材料 / Avid 评估工具不入库(gate 3h:pfx/p12/pvk、DigiShell / AAX Validator、测试计划 PDF;只读、秒级,恒跑)。
@@ -229,6 +229,7 @@ function Test-Gitleaks {
 
 # ---- gate 3b2:字体 name 表 RFN(与 compliance.yml 的 "Font name-table RFN check" 同参) ----
 # woff2 是 brotli 压缩的,gitleaks/grep 对二进制失明:只有解出 name 表逐条比对才算 OFL-1.1 §3 的证据。
+# 同一脚本还断言两款改名字体的垂直度量与上一代子集相同(判据 6,中文界面行高与基线不变靠它)。
 # python 或 fontTools/brotli 不可用一律 FAIL —— 静默跳过等于把这条断言从门禁里删掉。
 function Test-FontNames {
     $ok = $true
@@ -248,6 +249,38 @@ function Test-FontNames {
         } finally { Pop-Location }
     }
     Add-Result '字体 name 表 RFN (OFL-1.1 §3)' ($(if ($ok) { 'PASS' } else { 'FAIL' })) $detail
+    return $ok
+}
+
+# ---- gate 3b3:字体缺字 + 两个字体检查的自测(仅本地;compliance.yml 暂未接,改 workflow 需维护者批准) ----
+# check-font-coverage.py:界面文案(web/ 的 html 文本、js 字符串、css 字符串)用到的拉丁字符,Bridge Sans / Bridge Mono
+# 各自都要有字形;汉字缺口只许是登记过的现有缺口。--self-test:两个脚本各自把改坏的临时拷贝跑一遍,必须变红。
+# 与 3b2 同口径:python 或 fontTools/brotli 不可用一律 FAIL,三步任一非零即 FAIL,不短路掉后面的步骤。
+function Test-FontCoverage {
+    $ok = $true
+    $detail = ''
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+    if (-not $py) {
+        $ok = $false; $detail = 'python 不在 PATH(脚本另需 fontTools + brotli:pip install fonttools brotli)'
+    } else {
+        Push-Location $RepoRoot
+        try {
+            $failed = @()
+            foreach ($step in @(
+                    @('scripts/check-font-coverage.py'),
+                    @('scripts/check-font-coverage.py', '--self-test'),
+                    @('scripts/check-font-names.py', '--self-test'))) {
+                & $py.Source @step 2>&1 | ForEach-Object { Write-Host $_ }
+                if ($LASTEXITCODE -ne 0) { $failed += ($step -join ' ') }
+            }
+            if ($failed.Count -gt 0) {
+                $ok = $false
+                $detail = ($failed -join ';') + ' 失败;缺字按 web/fonts/README.md「重新生成」重跑 fetch_fonts.py,缺依赖跑 pip install fonttools brotli'
+            }
+        } finally { Pop-Location }
+    }
+    Add-Result '字体缺字 + 字体检查自测' ($(if ($ok) { 'PASS' } else { 'FAIL' })) $detail
     return $ok
 }
 
@@ -839,13 +872,14 @@ Write-Host ('  AAX     : ' + $(if ($RunAax) {
         } else { '关(-IncludeAax 开启 gate 5c/5d/5e)' }))
 Write-Host ''
 
-# 只读 gate(1,2,3,3b,3b2,3c,3d,3e,3f,3g,3h)恒跑,互不依赖
+# 只读 gate(1,2,3,3b,3b2,3b3,3c,3d,3e,3f,3g,3h)恒跑,互不依赖
 $roOk = $true
 $roOk = (Test-Deps) -and $roOk
 $roOk = (Test-ClangFormat) -and $roOk
 $roOk = (Test-Prettier) -and $roOk
 $roOk = (Test-Gitleaks) -and $roOk
 $roOk = (Test-FontNames) -and $roOk
+$roOk = (Test-FontCoverage) -and $roOk
 $roOk = (Test-Reuse) -and $roOk
 $roOk = (Test-Port) -and $roOk
 $roOk = (Test-Version) -and $roOk

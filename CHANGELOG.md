@@ -6,6 +6,30 @@
 
 ## [未发布]
 
+### 变更
+
+- **界面字体统一:词语改用 Source Sans 3,数值改用 DM Mono**(#85、#86;无契约变更):英文、法文界面里的正文、
+  小标、状态词、按钮、提示与标题改用 Source Sans 3(分发名仍为 `Bridge Sans`,可变字重 400–700);数值与紧跟的
+  单位、刻度、版本号改用 DM Mono Medium(分发名仍为 `Bridge Mono`)。品牌名与大数字仍用 Space Grotesk,汉字仍走
+  Noto Sans SC,这两个字体文件没有改动。英法小标不再全大写(字重 600、字距 0.025em,词条同步改成正常大小写,如
+  `Clients`、`Niveau`);品牌副标在英法界面写作 `DAW · Audio Bridge`。词和数值在同一个元素里时(底部版本号、缩放
+  确认的倒计时),词条保持整句,由代码把数值包进单独的 span。中文界面的布局、汉字与小标与改前一致,只有拉丁字母和
+  数字换了字形:两款新字体文件写入上一代子集的垂直度量(1025 / -275 / 0),行高与基线不变。仓内不再内嵌
+  IBM Plex Sans / IBM Plex Mono。
+- **字体来源、改名与许可登记**:Source Sans 3 取 adobe-fonts/source-sans 的 release `3.052R`,DM Mono 取 google/fonts
+  的固定提交;`scripts/fetch_fonts.py` 校验 sha256 后在本地子集化,并按 OFL-1.1 §3 改名(Source Sans 3 的保留字体名
+  为 “Source”;DM Mono 没有保留字体名,改名只为沿用分发名)。字符集补上法文排版要用的 « » ‘ ’ “ ”、U+202F、
+  U+00A0、– ° × −。`THIRD-PARTY-NOTICES.md`、`web/fonts/README.md`、`docs/webview-ui-pattern.md` 同步更新;
+  `REUSE.toml` 的 OFL-1.1 登记收窄到 `web/fonts/*.woff2`(同目录的 README 是本仓文档,改走本仓许可)。
+
+### 内部工程(无契约变更)
+
+- `scripts/check-font-names.py` 加严:署名记录(nameID 0 / 7 / 13 / 14)以外的全部 name 记录都不得含保留字体名或
+  上游族名;改名字体的登记名、垂直度量,以及版权行与 `THIRD-PARTY-NOTICES.md` 的 nameID 0 表逐字一致,一并断言;
+  新增 `--self-test`(每条判据各做一份改坏的拷贝,必须变红)。原有断言全部保留。
+- 新增 `scripts/check-font-coverage.py`:界面文案用到的字符在分发字体里必须有字形(Noto Sans SC 已有的缺字逐个
+  登记,不许新增),接进本地 gates 的 gate 3b3;`compliance` workflow 未改。
+
 ### 持续集成
 
 - **新增第二路 pr-agent 评审 `pr-agent-claude`,与 DeepSeek 那一路交叉验证**:维护者决定在 `pr-agent`(DeepSeek V4.1 Flash)之外再加一路 Claude Haiku 5.5(`reasoning_effort: xhigh`),走组织级 secret `CLAUDE_API_KEY_FOR_PR_REVIEW`,按量计费。它调用同一个中央 `pr-agent.yml`(按 commit SHA 引用),**所有 base 都跑**,`feature/*` 子 PR 也有;只发评论,不改 PR 正文(`branch-gate` 与 `contract-guard` 要读正文里的 `contract-impact`)、不打标签,每次推送发新评论。检查名 `pr-agent-claude / pr-agent`,不是必需检查。现有 `pr-agent` 仍只在 PR → `dev` 时运行;此后升级中央版本由三个调用方一起改 SHA 变成四个。(#83)
