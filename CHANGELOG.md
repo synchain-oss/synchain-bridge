@@ -12,6 +12,25 @@
   `Claude PR Review (Opus 5.6)`;`review-dispatch`(`/review`)用同一个模型,`claude-code-action` 从 main 上的提交
   (Claude Code 2.1.280)改钉 tag `v1.0.253`(Claude Code 2.1.303,与中央 workflow 相同)。触发面与检查名不变。
 
+### 修复
+
+- **AAX:离线渲染期间电平表不再停在最后一帧**(#59):Pro Tools 离线 bounce / Track Commit / Freeze 时插件不计量,
+  此前插件界面和网页端的电平表会停在渲染前的读数,看起来像还在出声。现在刚进入离线时发布一次静音电平
+  (-60 dBFS;网页端经现有的 `meter` 消息收到),并清掉峰值保持,渲染结束后照常恢复。音频仍原样直通、期间不推流;
+  VST3 / AU 行为不变。wire 格式不变。判据:`tests/offline_meter_selftest.cpp` 与 `scripts/processor-wiring.test.mjs`。
+
+### 文档
+
+- DAW 测试指南与 README(中英)写明:Windows 上把 AAX 插件窗拖到缩放不同的显示器后不会重算尺寸,需要关掉重开;
+  测试指南新增副屏测试项 T05b(尚未实测)(#61)。
+
+### 内部工程(无契约变更)
+
+- **声道布局的接受规则有了自动化用例**(#60,行为不变):`isBusesLayoutSupported` 的判定抽到 `src/BusLayoutPolicy.h`,
+  由 `tests/bus_layout_selftest.cpp` 逐格钉死 —— AAX 只收 mono→mono 与 stereo→stereo(对应已发布的 PlugIn ID
+  `jcbb` / `jccc`,只许加不许删),VST3 / AU 恒接受。`scripts/processor-wiring.test.mjs` 断言处理器确实调用它,
+  且按具体布局而不是声道数映射。两者接入本地 gates(5b、新增 3i)、`ci` 两平台(仅 selftest)与 `compliance`。
+
 ## [1.6.2] — 2026-12-20
 
 > 版本号由 1.6.1 升至 **1.6.2**(patch;唯一真源 `CMakeLists.txt` 的 `project(... VERSION)`,四镜像同步:

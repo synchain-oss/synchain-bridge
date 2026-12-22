@@ -66,6 +66,18 @@ jobs:
         run: |
           g++ -std=c++17 -I src -o /tmp/reveal_gate_selftest tests/reveal_gate_selftest.cpp
           /tmp/reveal_gate_selftest
+      - name: Bus layout selftest
+        # AAX 只收 mono→mono / stereo→stereo(PlugIn ID 进 Pro Tools 会话,只许加不许删),VST3 / AU 恒接受。
+        # src/BusLayoutPolicy.h 零第三方依赖。与本地 gate 5b 同源同用例。
+        run: |
+          g++ -std=c++17 -I src -o /tmp/bus_layout_selftest tests/bus_layout_selftest.cpp
+          /tmp/bus_layout_selftest
+      - name: Offline meter selftest
+        # AAX 离线渲染:刚进入时清一次电平、结束后恢复(#59)。OfflineMeterGate.h 与 AudioMeter 都只依赖标准库。
+        # 与本地 gate 5b 同源同用例。
+        run: |
+          g++ -std=c++17 -I src -o /tmp/offline_meter_selftest tests/offline_meter_selftest.cpp src/AudioMeter.cpp
+          /tmp/offline_meter_selftest
       - name: PCM frame selftest (web-preview mock, node:test)
         # JS 侧同布局实现 web-preview/pcm-frame.mjs 由 web-preview/pcm-frame.test.mjs 用与上一步
         # **同一组 golden 字节**钉死(node:test + node:assert,零依赖,不 npm install:测试只 import
@@ -99,6 +111,9 @@ jobs:
           n=$(grep -oE 'pcm::writeHeader\(' "$f" | wc -l | tr -d '[:space:]')
           [ "$n" -ge 2 ] || { echo "::error::$f must encode both PCM paths via pcm::writeHeader() (found $n call sites, expected >= 2)"; exit 1; }
           echo "PCM frame wiring ok: $f encodes via PcmFrame.h ($n writeHeader call sites)"
+      - name: Processor wiring (PluginProcessor.cpp must use the pure-logic headers)
+        # 与本地 gate 3i 跑同一个文件:selftest 钉不住「处理器真的调用这些头文件」,这里对源码做文本断言。
+        run: node --test scripts/processor-wiring.test.mjs
       - name: REUSE lint
         # 与 §5.1 gate 3c 逐字同参
         run: pipx run reuse lint

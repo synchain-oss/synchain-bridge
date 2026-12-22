@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "PluginProcessor.h"
+#include "BusLayoutPolicy.h"
 #include "WebViewEditor.h"
 
 // processBlock 的 AAX 离线早退读 isNonRealtime()（JUCE 里是 std::atomic<bool> 的 load）：
@@ -36,6 +37,15 @@ void writeGlobalUiScaleDefault(float s)
     juce::XmlElement xml("SynchainBridge");
     xml.setAttribute("uiScale", static_cast<double>(s));
     xml.writeTo(f);
+}
+
+buslayout::StemLayout toStemLayout(const juce::AudioChannelSet& set)
+{
+    if (set == juce::AudioChannelSet::mono())
+        return buslayout::StemLayout::Mono;
+    if (set == juce::AudioChannelSet::stereo())
+        return buslayout::StemLayout::Stereo;
+    return buslayout::StemLayout::Other;
 }
 } // namespace
 
@@ -116,15 +126,9 @@ void SynchainBridgeAudioProcessor::timerCallback()
 
 bool SynchainBridgeAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
-    // VST3 / AU：保持 JUCE 默认(恒 true)，与 1.5.x 逐字等价 —— 已存工程的声道协商结果不变。
-    if (wrapperType != wrapperType_AAX)
-        return true;
-
-    // AAX：只登记 mono→mono('jcbb')、stereo→stereo('jccc') 两个 stem 组合(PlugIn ID 进会话，
-    // 发版后只许加不许删)。mono→stereo 不给：processBlock 不写 buffer，多出的输出声道无定义。
-    const auto in = layouts.getMainInputChannelSet();
-    return in == layouts.getMainOutputChannelSet() &&
-           (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
+    // 规则与理由（含「AAX 的 PlugIn ID 只许加不许删」）见 BusLayoutPolicy.h。
+    return buslayout::isSupported(wrapperType == wrapperType_AAX, toStemLayout(layouts.getMainInputChannelSet()),
+                                  toStemLayout(layouts.getMainOutputChannelSet()));
 }
 
 void SynchainBridgeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -164,10 +168,19 @@ void SynchainBridgeAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer
         return; // standby: no metering, no send
 
     // [AAX] 离线渲染(PT offline bounce / Track Commit / Freeze，快于实时)：音频原样直通(本函数
-    // 从不写 buffer)，不计量、不推流 —— 快于实时灌 SPSC ring 只会把接收端实时播放冲成乱流、
+    // 从不写 buffer)，不计量、不推 PCM —— 快于实时灌 SPSC ring 只会把接收端实时播放冲成乱流、
     // 背压丢帧计数暴涨。isNonRealtime() = std::atomic<bool> load(§8 允许，见文件头 static_assert)。
     // 1.6.0 只对 AAX 生效：VST3/AU 的离线导出本轮未测，推广为全格式另开 issue(届时删掉前半个条件)。
-    if (wrapperType == wrapperType_AAX && isNonRealtime())
+    // 刚进入离线的那一块发布一次静音电平，否则插件界面与网页端的电平表会停在最后一帧(#59)；顺带清掉
+    // 峰值保持与节流计数，恢复后不带出渲染前的旧峰值。
+    const auto mode = mOfflineMeterGate.next(wrapperType == wrapperType_AAX, isNonRealtime());
+    if (mode == BlockMode::EnterOffline)
+    {
+        mMeter.resetHold();
+        mMeterFrameCounter = 0;
+        publishMeter(MeterLevels{});
+    }
+    if (mode != BlockMode::Live)
         return;
 
     // 防越界（Synchain issue 169）：宿主可能给出比 prepareToPlay 宣告更大的块（或在 prepare 前回调）。
@@ -198,16 +211,20 @@ void SynchainBridgeAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer
     if (++mMeterFrameCounter >= kMeterIntervalFrames)
     {
         mMeterFrameCounter = 0;
-        auto levels = mMeter.getLevels();
-        mMeterLdb.store(levels.left, std::memory_order_relaxed);
-        mMeterRdb.store(levels.right, std::memory_order_relaxed);
-        mMeterPeak.store(levels.peak, std::memory_order_relaxed);
-        mBridgeServer.pushMeter(levels.left, levels.right, levels.peak);
+        publishMeter(mMeter.getLevels());
     }
 
     // Frame header channels is always 2 (mono input is duplicated to the right channel above).
     mBridgeServer.pushPcm(workBuffer, numSamples, static_cast<int>(mCurrentSampleRate.load(std::memory_order_relaxed)),
                           2);
+}
+
+void SynchainBridgeAudioProcessor::publishMeter(const MeterLevels& levels) noexcept
+{
+    mMeterLdb.store(levels.left, std::memory_order_relaxed);
+    mMeterRdb.store(levels.right, std::memory_order_relaxed);
+    mMeterPeak.store(levels.peak, std::memory_order_relaxed);
+    mBridgeServer.pushMeter(levels.left, levels.right, levels.peak);
 }
 
 juce::AudioProcessorEditor* SynchainBridgeAudioProcessor::createEditor()

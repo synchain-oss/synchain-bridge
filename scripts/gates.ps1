@@ -12,7 +12,8 @@
   THIRD-PARTY-NOTICES.md,经 scripts/assert-vcpkg-installed.ps1 与 ci.yml / release.yml 共用同一份逻辑)、
   字体 name 表 RFN 断言(gate 3b2,与 compliance.yml 同参)、字体缺字与字体检查自测(gate 3b3,与 compliance.yml 同参)、PCM 帧头组帧接线断言(gate 3f:
   src/VstBridgeServer.cpp 必须经 src/PcmFrame.h 组帧,与 compliance.yml 同构)与零依赖纯逻辑自测
-  (gate 5b:Origin 白名单 + PCM 帧头 golden,与 compliance.yml 同源同用例)。
+  (gate 5b:Origin 白名单 + PCM 帧头 golden + 遮挡闸 + 声道布局 + 离线电平,与 compliance.yml 同源同用例)。
+  处理器接线断言(gate 3i:scripts/processor-wiring.test.mjs,与 compliance.yml 跑同一个文件)、
   签名材料 / Avid 评估工具不入库(gate 3h:pfx/p12/pvk、DigiShell / AAX Validator、测试计划 PDF;只读、秒级,恒跑)。
   -IncludeAax 时另跑 AAX 三道 gate(selftest 之后、pluginval 之前):5c bundle 结构(PE x64 / desktop.ini / Plugin.ico)、
   5d 打包冒烟(scripts/package-aax.ps1 Unsigned + Signed 反向断言)、5e AAX Validator(可选,需 -AaxValidatorPath)。
@@ -449,6 +450,22 @@ function Test-PcmFrameWiring {
     return $ok
 }
 
+# ---- gate 3i:处理器接线(src/PluginProcessor.cpp 必须经纯逻辑头文件判定)----
+# selftest 只钉头文件自身;「处理器真的调用它」由 scripts/processor-wiring.test.mjs 断言,compliance.yml 跑同一个文件。
+function Test-ProcessorWiring {
+    $ok = $true
+    $detail = ''
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) {
+        $ok = $false; $detail = 'node 不在 PATH(需 Node.js)'
+    } else {
+        & $node.Source --test (Join-Path $PSScriptRoot 'processor-wiring.test.mjs') 2>&1 | ForEach-Object { Write-Host $_ }
+        if ($LASTEXITCODE -ne 0) { $ok = $false; $detail = ('processor-wiring.test.mjs 失败 (exit ' + $LASTEXITCODE + ')') }
+    }
+    Add-Result '处理器接线 (PluginProcessor.cpp → 纯逻辑头文件)' ($(if ($ok) { 'PASS' } else { 'FAIL' })) $detail
+    return $ok
+}
+
 # ---- gate 3h:签名材料 / Avid 评估工具不入库 ----
 # 代码签名材料(pfx / p12 / pvk)是签名凭据(CLAUDE.md §0 铁律 1),Avid DigiShell / AAX Validator 及其安装包、测试计划
 # 属评估许可、不得再分发 —— 两类都只能放仓库外。只按「扩展名 + 文件名」匹配:扩展名类(pfx / p12 / pvk)落在任意路径都算;
@@ -540,7 +557,7 @@ function Test-Configure {
         ('-DJUCE_PATH=' + ($JucePath -replace '\\', '/')),
         ('-DCMAKE_TOOLCHAIN_FILE=' + ($toolchain -replace '\\', '/')),
         '-DVCPKG_TARGET_TRIPLET=x64-windows-static',
-        '-DBRIDGE_BUILD_SELFTESTS=ON' # 供 gate 5b 的两个纯逻辑 selftest;默认 OFF,不影响发布构建
+        '-DBRIDGE_BUILD_SELFTESTS=ON' # 供 gate 5b 的纯逻辑 selftest;默认 OFF,不影响发布构建
     )
     & cmake @cmakeArgs 2>&1 | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { $ok = $false; $detail = ('cmake configure 失败 (exit ' + $LASTEXITCODE + ')') }
@@ -593,18 +610,22 @@ function Test-Build {
     return $ok
 }
 
-# ---- gate 5b:纯逻辑 selftest(origin allowlist + PCM 帧头 golden + SL-386 遮挡闸)----
-# 三个零依赖自测可执行文件,由 Test-Configure 的 -DBRIDGE_BUILD_SELFTESTS=ON 产出;秒级,不依赖 DAW/GUI:
+# ---- gate 5b:纯逻辑 selftest(origin allowlist + PCM 帧头 golden + SL-386 遮挡闸 + 声道布局 + 离线电平)----
+# 零依赖自测可执行文件,由 Test-Configure 的 -DBRIDGE_BUILD_SELFTESTS=ON 产出;秒级,不依赖 DAW/GUI:
 #   origin_allowlist_selftest —— Origin 白名单的纯字符串逻辑(src/OriginAllowlist.h);
 #   pcm_frame_selftest        —— PCM 帧头 12 字节布局的 golden 字节(src/PcmFrame.h,契约 §二 第 1 条);
 #   reveal_gate_selftest      —— SL-386 开窗遮挡闸(src/WebViewRevealGate.h):只认首帧放行 /
 #                                navFinished 只记账 / settle 双条件(回绕安全)/ 3s 兜底 /
-#                                挪窗几何 / 占位渐变 golden。
+#                                挪窗几何 / 占位渐变 golden;
+#   bus_layout_selftest       —— 声道布局接受规则(src/BusLayoutPolicy.h):AAX 只收 mono→mono / stereo→stereo;
+#   offline_meter_selftest    —— AAX 离线渲染的电平清零时机(src/OfflineMeterGate.h)与峰值保持复位(src/AudioMeter.cpp)。
 # 与 compliance workflow 同源同用例(那边用 g++ 直接编译同一份 tests/*.cpp)。
 $script:Selftests = @(
     [pscustomobject]@{ Exe = 'origin_allowlist_selftest'; Label = 'origin selftest (Origin 白名单纯函数断言)' },
     [pscustomobject]@{ Exe = 'pcm_frame_selftest';        Label = 'pcm frame selftest (PCM 帧头 golden 断言)' },
-    [pscustomobject]@{ Exe = 'reveal_gate_selftest';      Label = 'reveal gate selftest (SL-386 遮挡闸纯逻辑断言)' }
+    [pscustomobject]@{ Exe = 'reveal_gate_selftest';      Label = 'reveal gate selftest (SL-386 遮挡闸纯逻辑断言)' },
+    [pscustomobject]@{ Exe = 'bus_layout_selftest';       Label = 'bus layout selftest (AAX / VST3 声道布局断言)' },
+    [pscustomobject]@{ Exe = 'offline_meter_selftest';    Label = 'offline meter selftest (AAX 离线电平清零断言)' }
 )
 
 function Test-Selftest([string]$exeName, [string]$label) {
@@ -872,7 +893,7 @@ Write-Host ('  AAX     : ' + $(if ($RunAax) {
         } else { '关(-IncludeAax 开启 gate 5c/5d/5e)' }))
 Write-Host ''
 
-# 只读 gate(1,2,3,3b,3b2,3b3,3c,3d,3e,3f,3g,3h)恒跑,互不依赖
+# 只读 gate(1,2,3,3b,3b2,3b3,3c,3d,3e,3f,3g,3h,3i)恒跑,互不依赖
 $roOk = $true
 $roOk = (Test-Deps) -and $roOk
 $roOk = (Test-ClangFormat) -and $roOk
@@ -885,6 +906,7 @@ $roOk = (Test-Port) -and $roOk
 $roOk = (Test-Version) -and $roOk
 $roOk = (Test-IxwebsocketPin) -and $roOk
 $roOk = (Test-PcmFrameWiring) -and $roOk
+$roOk = (Test-ProcessorWiring) -and $roOk
 $roOk = (Test-SigningMaterial) -and $roOk
 
 if (-not $roOk) {
