@@ -114,7 +114,7 @@ jobs:
       # 中央可复用 workflow 的薄调用方(审查要点在它的 focus / extra_prompt 里,工具边界在中央 claude-review.yml),
       # 不再有可同步的内联真源。改审查要点时手动同步这里的 prompt;中央工具边界变动时对照更新这里的 claude_args。
       # 末尾必带 §3.4 的「不可信数据声明」防注入结尾(§8.4 第五条)。
-      - uses: anthropics/claude-code-action@9ca9355b36297178e28d37c799d1c9c8a28e6507 # main, Claude Code 2.1.280
+      - uses: anthropics/claude-code-action@5eb090f3c3afd701a0672cd32981197ca27688f6 # v1.0.253
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}   # 无 App 时必需,否则 401(C05 实证)

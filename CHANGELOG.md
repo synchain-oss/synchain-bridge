@@ -6,6 +6,12 @@
 
 ## [未发布]
 
+### 持续集成
+
+- **Claude 评审改用 Opus 5.6**:`claude-review` 由调用方显式传 `model: claude-opus-5-6`,不再用中央默认值,workflow 名改为
+  `Claude PR Review (Opus 5.6)`;`review-dispatch`(`/review`)用同一个模型,`claude-code-action` 从 main 上的提交
+  (Claude Code 2.1.280)改钉 tag `v1.0.253`(Claude Code 2.1.303,与中央 workflow 相同)。触发面与检查名不变。
+
 ## [1.6.2] — 2026-12-20
 
 > 版本号由 1.6.1 升至 **1.6.2**(patch;唯一真源 `CMakeLists.txt` 的 `project(... VERSION)`,四镜像同步:
