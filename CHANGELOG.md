@@ -35,6 +35,9 @@
   不在或找不到 `origin/prod` 就失败,不再只靠人工核对;`*-test` 冒烟 tag 不受限。
 - **评审提示词去掉不存在的文件**(#66):`claude-review` / `deepseek-review` / `review-dispatch` 不再要求先读本仓没有的
   `docs/constitution/ADR.md`,评审评论里不会再固定多报一条「契约文档缺失」。
+- **接入组织标签标准**:新增标签词表 `.github/labels.json`(43 个);`branch-gate` 的提示与文档改用新标签名(如 `external` →
+  `source/external`),判定逻辑不变;`docs/release.md` §5 新增发版前检查,有未关闭的 `flag/release-blocker` 或 `prio/P0`
+  issue 就暂停发版。
 
 ### 修复
 
