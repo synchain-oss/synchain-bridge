@@ -35,7 +35,7 @@ workflow 分四个 job：版本门禁独立前置，两个平台并行构建，�
 
 前两行由 `publish` 自动挂到 draft；AAX 两行不是 CI 产物 —— `release.yml` 只产出带 `-UNSIGNED` 后缀的签名输入件（`SynchainBridge-AAX-v<版本>-{win64,macos-arm64}-UNSIGNED.zip` + `.sha256`，分别在 artifact `aax-unsigned-win64` / `aax-unsigned-macos-arm64` 里，保留 30 天，且受仓库 / org 的 artifact 保留上限约束），它们**不是发行资产**，永远不进 Release。
 
-所有 zip 的「合规文件」都是同一组：`LICENSE.txt` + `THIRD-PARTY-NOTICES.md` + `LICENSES/OFL-1.1.txt` + 安装说明。VST3 / AU 包的安装说明叫 `INSTALL.txt`（按平台各写各的）；AAX 包用 `INSTALL-AAX.txt`（同样按平台各写各的，与 VST3 包解压到同一目录时互不覆盖）。
+所有 zip 的「合规文件」都是同一组：`LICENSE.txt` + `THIRD-PARTY-NOTICES.md` + `LICENSES/OFL-1.1.txt` + `LICENSES/AGPL-3.0-or-later.txt`（JUCE 的许可证全文，自 v1.6.2 起附带）+ 安装说明。VST3 / AU 包的安装说明叫 `INSTALL.txt`（按平台各写各的）；AAX 包用 `INSTALL-AAX.txt`（同样按平台各写各的，与 VST3 包解压到同一目录时互不覆盖）。
 
 ## 1. 改版本号
 

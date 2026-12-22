@@ -133,6 +133,9 @@ ixwebsocket / mbedtls / zlib 三行的版本、以及**闭包集合本身**(本 
     背书或做广告),要求随拷贝附版权声明与许可证的是 **§2**。本文件与 `web/fonts/README.md` 早前把
     这两条编号写反(本仓字体改名的 `chore(fonts)` 提交 message 同,见 CHANGELOG「[1.5.0] → 文档 /
     合规」的字体条目),现已更正。
+- **JUCE 的 AGPLv3 全文随包附带**:JUCE Framework 与 JUCE JS helper(上表前两行)取 AGPLv3 选项,许可证全文即
+  `LICENSES/AGPL-3.0-or-later.txt`,自 v1.6.2 起由上述四个打包脚本复制进每个发布 zip 根目录的 `LICENSES/`,打包后断言存在
+  (缺了即失败)。
 - 字体 OFL 全文见 LICENSES/OFL-1.1.txt;各家族版权行以上表末列固定 commit / release tag 下的上游许可证文本为准。
 - **AAX 二进制整体按 GPLv3 分发**:Avid AAX SDK 只给出商业许可与 GPL v3 两种选项,本项目取 GPL v3,
   所以含 SDK 的 AAX 产物整体按 GPL 第 3 版分发(SDK 只授权 v3,所以 AAX 产物整体只能按 v3、不带「或更新版本」;

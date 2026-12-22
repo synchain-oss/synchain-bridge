@@ -19,9 +19,10 @@
 #      Signature=adhoc、Contents/_CodeSignature/CodeResources 存在 —— 链接器在 arm64 上自动加的 ad-hoc 签名
 #      没有 CodeResources,所以未签名 bundle 必然被拒(CI 的反向断言靠的就是这一条)。unsigned 不查签名
 #   6. 写 INSTALL-AAX.txt(不叫 INSTALL.txt:与 VST3/AU 包解压到同一目录时互不覆盖)
-#   7. 合规文件入 zip 根目录,与现有包同一组:LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt
+#   7. 合规文件入 zip 根目录,与现有包同一组:LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt /
+#      LICENSES/AGPL-3.0-or-later.txt
 #   8. 全程 ditto;压缩用 ditto -c -k --norsrc --noextattr(理由同 package-macos.sh 第 8 步;签名封存在 Mach-O 与
-#      CodeResources 里,去掉 xattr 不影响签名,signed 模式的回读验证兜底);打包后断言 bundle 层级 + 四个合规文件 +
+#      CodeResources 里,去掉 xattr 不影响签名,signed 模式的回读验证兜底);打包后断言 bundle 层级 + 五个合规文件 +
 #      Contents/MacOS/* 仍是可执行位
 #   9. 仅 signed:zip 内必须有 _CodeSignature/CodeResources;再 ditto -x -k 解到 mktemp -d 回读,
 #      对解出的 bundle 重做第 5 条断言并比对主体可执行文件的 SHA256 与源相等。
@@ -150,6 +151,7 @@ EXE_NAME="Synchain Bridge"
 LICENSE_SRC="$REPO_ROOT/LICENSE"                  # GPLv3 全文 → zip 内 LICENSE.txt
 NOTICES_SRC="$REPO_ROOT/THIRD-PARTY-NOTICES.md"
 OFL_SRC="$REPO_ROOT/LICENSES/OFL-1.1.txt"         # 字体子集嵌进二进制,OFL 全文须随分发
+AGPL_SRC="$REPO_ROOT/LICENSES/AGPL-3.0-or-later.txt" # JUCE 取 AGPLv3 选项,AGPL 全文须随分发
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "[DryRun] RepoRoot  : $REPO_ROOT"
@@ -164,7 +166,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "[DryRun] OutDir    : $OUT_DIR"
     echo "[DryRun] zip       : $ZIP_PATH"
     echo "[DryRun] sha256    : $SHA_PATH"
-    for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC"; do
+    for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC" "$AGPL_SRC"; do
         [ -f "$f" ] || die "compliance source missing: $f"
         echo "[DryRun] compliance ok : $f"
     done
@@ -172,7 +174,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC"; do
+for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC" "$AGPL_SRC"; do
     [ -f "$f" ] || die "compliance source missing: $f"
 done
 
@@ -250,6 +252,7 @@ ditto "$B" "$STAGING/$AAX_NAME"
 cp "$LICENSE_SRC" "$STAGING/LICENSE.txt"
 cp "$NOTICES_SRC" "$STAGING/THIRD-PARTY-NOTICES.md"
 cp "$OFL_SRC"     "$STAGING/LICENSES/OFL-1.1.txt"
+cp "$AGPL_SRC"    "$STAGING/LICENSES/AGPL-3.0-or-later.txt"
 
 # 8) INSTALL-AAX.txt(硬要求 #6;中文,只有源码那一行是英文,与 package-macos.sh 的 INSTALL.txt 同口径)
 AAX_DIR="/Library/Application Support/Avid/Audio/Plug-Ins"
@@ -341,11 +344,11 @@ EOF
 #    --norsrc --noextattr 的理由同 package-macos.sh 第 8 步(否则 __MACOSX/ 条目会让可执行位断言必然假失败)。
 ditto -c -k --norsrc --noextattr "$STAGING" "$ZIP_PATH"
 
-# 10) 打包后断言:层级 + 四个合规文件 + 可执行位;缺一即退出 1(EXIT trap 随之删掉 zip)。
+# 10) 打包后断言:层级 + 五个合规文件 + 可执行位;缺一即退出 1(EXIT trap 随之删掉 zip)。
 #     全名比对用 awk 做字面匹配,避免 bundle 名里的 '.' 被当成正则通配。
 NAMES="$(unzip -Z1 "$ZIP_PATH")"
 for r in "$AAX_NAME/Contents/Info.plist" "$AAX_NAME/Contents/MacOS/$EXE_NAME" \
-         'LICENSE.txt' 'THIRD-PARTY-NOTICES.md' 'LICENSES/OFL-1.1.txt' 'INSTALL-AAX.txt'; do
+         'LICENSE.txt' 'THIRD-PARTY-NOTICES.md' 'LICENSES/OFL-1.1.txt' 'LICENSES/AGPL-3.0-or-later.txt' 'INSTALL-AAX.txt'; do
     printf '%s\n' "$NAMES" | awk -v f="$r" '$0 == f { hit = 1 } END { exit !hit }' \
         || die "zip assertion failed: missing '$r'"
 done

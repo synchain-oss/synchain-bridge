@@ -297,7 +297,7 @@ jobs:
           $za = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $out 'SynchainBridge-AAX-v0.0.0-ci-win64-UNSIGNED.zip'))
           try {
             $names = @($za.Entries | ForEach-Object { $_.FullName })
-            foreach ($r in 'Synchain Bridge.aaxplugin/Contents/x64/Synchain Bridge.aaxplugin', 'Synchain Bridge.aaxplugin/desktop.ini', 'INSTALL-AAX.txt', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'LICENSES/OFL-1.1.txt') {
+            foreach ($r in 'Synchain Bridge.aaxplugin/Contents/x64/Synchain Bridge.aaxplugin', 'Synchain Bridge.aaxplugin/desktop.ini', 'INSTALL-AAX.txt', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'LICENSES/OFL-1.1.txt', 'LICENSES/AGPL-3.0-or-later.txt') {
               if ($names -cnotcontains $r) { Write-Error "AAX zip is missing '$r'"; exit 1 }
             }
             $sr = [System.IO.StreamReader]::new(($za.Entries | Where-Object { $_.FullName -ceq 'INSTALL-AAX.txt' }).Open(), [System.Text.Encoding]::UTF8)
@@ -805,7 +805,7 @@ jobs:
           z="$smoke/SynchainBridge-AAX-v0.0.0-ci-macos-arm64-UNSIGNED.zip"
           names="$(unzip -Z1 "$z")"
           for r in 'Synchain Bridge.aaxplugin/Contents/Info.plist' 'Synchain Bridge.aaxplugin/Contents/MacOS/Synchain Bridge' \
-                   'INSTALL-AAX.txt' 'LICENSE.txt' 'THIRD-PARTY-NOTICES.md' 'LICENSES/OFL-1.1.txt'; do
+                   'INSTALL-AAX.txt' 'LICENSE.txt' 'THIRD-PARTY-NOTICES.md' 'LICENSES/OFL-1.1.txt' 'LICENSES/AGPL-3.0-or-later.txt'; do
             grep -qxF "$r" <<< "$names" || { echo "::error::AAX zip is missing '$r'"; exit 1; }
           done
           exe="$(unzip -Z "$z" | grep -F 'Synchain Bridge.aaxplugin/Contents/MacOS/Synchain Bridge' || true)"

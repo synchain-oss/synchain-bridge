@@ -231,7 +231,7 @@ bash scripts/package-aax-macos.sh --mode unsigned --build-dir build
   且不是 ad-hoc、并有 `_CodeSignature/CodeResources`，由签名脚本在签完之后调用；对上面的本地构建跑会被拒收。
 - 版本不传时读 `CMakeLists.txt`；`--version` 与 `--prerelease-tag` 互斥，显式传空串直接失败；`--bundle-path` 可直接指定 bundle。
 - 脚本断言 arm64 单架构、`CFBundleIdentifier` 等于 `CMakeLists.txt` 的 `BUNDLE_ID`、主体可执行；全程 `ditto` 拷贝与压缩，
-  打包后断言 zip 里的可执行位还在。zip 里是 bundle、`INSTALL-AAX.txt` 与三份合规文件。脚本不调用签名工具、不碰凭据。
+  打包后断言 zip 里的可执行位还在。zip 里是 bundle、`INSTALL-AAX.txt` 与四份合规文件。脚本不调用签名工具、不碰凭据。
 
 ### 安装
 

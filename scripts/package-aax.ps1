@@ -17,8 +17,9 @@
 #      属预期,故**不用 Valid 判定**。不满足即 throw 'refusing to package an unsigned bundle under a release name'。
 #      Unsigned 不查签名
 #   6. 写 INSTALL-AAX.txt(不叫 INSTALL.txt:与 VST3 包解压到同一目录时互不覆盖)
-#   7. 合规文件入 zip 根目录,与 package.ps1 同一组:LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt
-#   8. 压缩照 package.ps1 用 .NET ZipFile;打包后断言 zip 内有 DLL、desktop.ini、Plugin.ico 与四个合规文件
+#   7. 合规文件入 zip 根目录,与 package.ps1 同一组:LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt /
+#      LICENSES/AGPL-3.0-or-later.txt
+#   8. 压缩照 package.ps1 用 .NET ZipFile;打包后断言 zip 内有 DLL、desktop.ini、Plugin.ico 与五个合规文件
 #   9. 仅 Signed:zip 解到 GetTempPath() 下的随机目录回读,对解出的 DLL 重做第 5 条断言,并要求其 SHA256 与源 DLL
 #      相等 ——「发出去的字节还带着签名」。任何一步失败都删掉本次的 zip / .sha256:失败路径上绝不留下发行名 zip
 #  10. .sha256 与 package.ps1 逐字同口径:小写 hex + 两个空格 + zip 基名 + LF,UTF-8 无 BOM
@@ -105,6 +106,7 @@ $dllRel     = 'Contents\x64\Synchain Bridge.aaxplugin'   # 主体 DLL:一个文�
 $licenseSrc = Join-Path $RepoRoot 'LICENSE'                       # GPLv3 全文 → zip 内 LICENSE.txt
 $noticesSrc = Join-Path $RepoRoot 'THIRD-PARTY-NOTICES.md'
 $oflSrc     = Join-Path $RepoRoot 'LICENSES\OFL-1.1.txt'          # 字体子集嵌进二进制,OFL 全文须随分发
+$agplSrc    = Join-Path $RepoRoot 'LICENSES\AGPL-3.0-or-later.txt' # JUCE 取 AGPLv3 选项,AGPL 全文须随分发
 
 if ($DryRun) {
     Write-Host "[DryRun] RepoRoot  : $RepoRoot"
@@ -116,7 +118,7 @@ if ($DryRun) {
     Write-Host "[DryRun] OutDir    : $OutDir"
     Write-Host "[DryRun] zip       : $zipPath"
     Write-Host "[DryRun] sha256    : $shaPath"
-    foreach ($f in @($licenseSrc, $noticesSrc, $oflSrc)) {
+    foreach ($f in @($licenseSrc, $noticesSrc, $oflSrc, $agplSrc)) {
         if (-not (Test-Path -LiteralPath $f)) { throw "compliance source missing: $f" }
         Write-Host "[DryRun] compliance ok : $f"
     }
@@ -124,7 +126,7 @@ if ($DryRun) {
     exit 0
 }
 
-foreach ($f in @($licenseSrc, $noticesSrc, $oflSrc)) {
+foreach ($f in @($licenseSrc, $noticesSrc, $oflSrc, $agplSrc)) {
     if (-not (Test-Path -LiteralPath $f)) { throw "compliance source missing: $f" }
 }
 
@@ -283,6 +285,7 @@ try {
     Copy-Item -LiteralPath $noticesSrc -Destination (Join-Path $staging 'THIRD-PARTY-NOTICES.md') -Force
     New-Item -ItemType Directory -Force -Path (Join-Path $staging 'LICENSES') | Out-Null
     Copy-Item -LiteralPath $oflSrc -Destination (Join-Path $staging 'LICENSES\OFL-1.1.txt') -Force
+    Copy-Item -LiteralPath $agplSrc -Destination (Join-Path $staging 'LICENSES\AGPL-3.0-or-later.txt') -Force
     # 统一 CRLF + UTF-8 无 BOM:脚本本身按 .gitattributes 是 LF 检出,here-string 里的换行随之是 LF;
     # Set-Content 只在末尾补一个 CRLF,会写出 LF / CRLF 混排的文件。给 Windows 用户看的文本一律 CRLF。
     [System.IO.File]::WriteAllText((Join-Path $staging 'INSTALL-AAX.txt'),
@@ -299,7 +302,7 @@ try {
             "$bundleWant/Contents/x64/$bundleWant",
             "$bundleWant/desktop.ini",
             "$bundleWant/Plugin.ico",
-            'LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'LICENSES/OFL-1.1.txt', 'INSTALL-AAX.txt'
+            'LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'LICENSES/OFL-1.1.txt', 'LICENSES/AGPL-3.0-or-later.txt', 'INSTALL-AAX.txt'
         )
         foreach ($r in $required) {
             if ($names -cnotcontains $r) { throw "zip assertion failed: missing '$r'" }
