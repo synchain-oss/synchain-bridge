@@ -138,6 +138,13 @@ bash scripts/package-aax-macos.sh --mode unsigned --version 1.4.0 --build-dir bu
 
 发版分支流程：`feature/aax`（或其他 `feature/*`）→ `dev`（PR）→ `prod`（PR，只允许来自 `dev`）→ 在 `prod` 的合并提交上打 `vX.Y.Z`。正式 tag 只打在 `prod` 上，不打在 `dev` / `feature/*` 上。
 
+开 `dev` → `prod` 的 PR 之前，先查两类未关闭的 issue，**任一条列出了 issue 就暂停发版**，关掉后再继续（命令报错不算通过，先解决再重查）：
+
+```powershell
+gh issue list -R synchain-oss/synchain-bridge --search "is:issue is:open label:flag/release-blocker"
+gh issue list -R synchain-oss/synchain-bridge --search "is:issue is:open label:prio/P0"
+```
+
 1. 版本号改动（§1）随功能支线经 PR 合入 `dev`。
 2. 开 `dev` → `prod` 的 PR。`branch-gate` 在 base = `prod` 时只放行本仓的 `dev`：其他分支、fork、机器人开到 `prod` 的 PR 一律红。DCO 与冻结契约守卫照常跑：
    - DCO 跳过 merge commit，其余提交逐个检查 sign-off。commit 列表有 250 条上限，超过直接红；每次发版都晋升一次 `prod` 就不会触顶。
