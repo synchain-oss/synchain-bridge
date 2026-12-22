@@ -19,7 +19,12 @@ const css = readFileSync(
 ).replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("收起态缩放下拉有 :focus-visible 描边,且在 @supports 之外", () => {
-  const rule = css.match(
+  // 先去掉 @supports 整块(其中只有一层嵌套规则),这样规则即使没缩进地挪进去也会失败。
+  const topLevel = css.replace(
+    /@supports\b[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g,
+    "",
+  );
+  const rule = topLevel.match(
     /^#vst-root \[data-scale\]:focus-visible\s*\{([^}]*)\}/m,
   );
   assert.ok(rule, "styles.css 顶层缺少 #vst-root [data-scale]:focus-visible");
