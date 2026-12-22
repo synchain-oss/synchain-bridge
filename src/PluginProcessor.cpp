@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "PluginProcessor.h"
+#include "BusLayoutPolicy.h"
 #include "WebViewEditor.h"
 
 // processBlock 的 AAX 离线早退读 isNonRealtime()（JUCE 里是 std::atomic<bool> 的 load）：
@@ -36,6 +37,15 @@ void writeGlobalUiScaleDefault(float s)
     juce::XmlElement xml("SynchainBridge");
     xml.setAttribute("uiScale", static_cast<double>(s));
     xml.writeTo(f);
+}
+
+buslayout::StemLayout toStemLayout(const juce::AudioChannelSet& set)
+{
+    if (set == juce::AudioChannelSet::mono())
+        return buslayout::StemLayout::Mono;
+    if (set == juce::AudioChannelSet::stereo())
+        return buslayout::StemLayout::Stereo;
+    return buslayout::StemLayout::Other;
 }
 } // namespace
 
@@ -116,15 +126,9 @@ void SynchainBridgeAudioProcessor::timerCallback()
 
 bool SynchainBridgeAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
-    // VST3 / AU：保持 JUCE 默认(恒 true)，与 1.5.x 逐字等价 —— 已存工程的声道协商结果不变。
-    if (wrapperType != wrapperType_AAX)
-        return true;
-
-    // AAX：只登记 mono→mono('jcbb')、stereo→stereo('jccc') 两个 stem 组合(PlugIn ID 进会话，
-    // 发版后只许加不许删)。mono→stereo 不给：processBlock 不写 buffer，多出的输出声道无定义。
-    const auto in = layouts.getMainInputChannelSet();
-    return in == layouts.getMainOutputChannelSet() &&
-           (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
+    // 规则与理由（含「AAX 的 PlugIn ID 只许加不许删」）见 BusLayoutPolicy.h。
+    return buslayout::isSupported(wrapperType == wrapperType_AAX, toStemLayout(layouts.getMainInputChannelSet()),
+                                  toStemLayout(layouts.getMainOutputChannelSet()));
 }
 
 void SynchainBridgeAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)

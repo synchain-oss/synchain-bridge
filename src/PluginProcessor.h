@@ -35,7 +35,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
-    // VST3 / AU：恒 true（与 1.5.x 逐字等价）；AAX：只收 mono→mono / stereo→stereo（见 .cpp）。
+    // VST3 / AU：恒 true（与 1.5.x 逐字等价）；AAX：只收 mono→mono / stereo→stereo（见 BusLayoutPolicy.h）。
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
     int getNumPrograms() override { return 1; }
