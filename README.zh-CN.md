@@ -145,6 +145,7 @@ sudo xattr -dr com.apple.quarantine "/Library/Application Support/Avid/Audio/Plu
 - **离线渲染不推流。** Pro Tools 以快于实时的速度渲染时(离线 bounce、Track Commit、Freeze),音频原样直通,不计量、不推流;渲染开始时插件界面和浏览器里的电平表归到静音,渲染结束后实时推流恢复。只对 AAX 版生效,VST3 / AU 行为不变。
 - **Dynamic Plug-in Processing 可能暂停推流。** 没有音频送进插件时(例如轨道静音或无声),Pro Tools 可能停止调用插件,推流会暂停,直到音频重新流过。
 - **延迟读数口径。** JUCE 的 AAX 封装恒以 AAX 的最大块大小 1024 采样初始化插件,所以面板上的缓冲 / 延迟读数按 1024 采样计(48 kHz 约 21.3 ms),不是你硬件缓冲的大小。
+- **Windows:把插件窗拖到缩放不同的显示器后,需要关掉重开。** 窗口尺寸只在打开时按所在显示器的缩放算一次;拖到缩放比例不同的另一块显示器后不会重算,在那块屏上关掉插件窗再打开即可。
 - **使用电脑自带声卡时,本机浏览器可能没有声音。** Pro Tools 使用电脑自带声卡时会独占该设备,同一台电脑上的浏览器可能无法播放声音。这不影响向房间推流,其他参与者照常能听到。需要在本机浏览器里监听时,建议改用独立声卡,或把浏览器的输出设成另一个设备。
 - **签名。** 发行版 AAX 带维护者的 PACE 签名,这是零售版 Pro Tools 的要求。Windows 侧的代码签名证书是自签名的,「属性 → 数字签名」里会显示不受信任的签名者,属预期。macOS 侧的代码签名用的是自签名身份(没有 Apple Developer ID),且**未经公证**,所以上面的 `sudo xattr` 步骤不能省。
 - **仅 Apple Silicon,且 Pro Tools 须原生运行。** macOS 的 AAX 只有 arm64 slice,Pro Tools 必须原生运行,不能走 Rosetta。
