@@ -29,6 +29,7 @@
 - **中央 workflow 的引用改钉到 v2.2.0**(仍是 40 位 commit SHA,行尾注释写版本):四个 review bot 一起由 v1.3.4 改钉,中央的
   `claude-code-action` 随之升到 `v1.0.298`(安全修复,同上一条公告)。`pr-agent` 显式设 `review_labels: false`,
   两路 pr-agent 都不再自动打 Review effort / Possible security concern 标签。每个评审多一个 `route` 检查,默认 skipped;原有检查名不变。
+  `review-dispatch` 的工具黑名单随中央补上 `DesignSync`、`EnterWorktree`、`ExitWorktree`。
 - **发版门禁强制正式 tag 打在 `prod` 上**(#63):`release.yml` 的 `gate` 检查 tag 的提交在 `origin/prod` 的历史里,
   不在或找不到 `origin/prod` 就失败,不再只靠人工核对;`*-test` 冒烟 tag 不受限。
 - **评审提示词去掉不存在的文件**(#66):`claude-review` / `deepseek-review` / `review-dispatch` 不再要求先读本仓没有的
