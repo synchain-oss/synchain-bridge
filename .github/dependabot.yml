@@ -1,0 +1,11 @@
+# 只管安全更新:open-pull-requests-limit: 0 关掉常规版本更新,安全更新的 PR 不受它限制。
+# labels 必须显式写,否则 Dependabot 会用默认标签,并把已删除的 dependencies / javascript 重新建出来。
+# github-actions 不在这里:中央评审 workflow 的 SHA 要四个调用方一起改(CLAUDE.md §4),不交给 Dependabot。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web-preview
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: [type/deps, prio/P3]
