@@ -42,9 +42,9 @@
 ## 3. 评审规则
 
 - 处理完所有 comment,不止 bot 的(D2);合并前自己确认所有 thread 都已 Resolve(`feature/*` 没有分支保护,GitHub 不会拦)。
-- 子 PR(`feat/*` → `feature/<name>`):§2 本地 gates 全过、评论全部处理完、review 干净后可以合入,AI agent 也可以合(仅限本仓分支;fork PR 由维护者合)。
+- 子 PR(`feat/*` → `feature/<name>`):§2 本地 gates 全过(结果写进 PR)、评论全部处理完、review 干净后可以合入,AI agent 也可以合(仅限本仓分支;fork PR 由维护者合)。review 干净 = `claude-review` 与 `pr-agent-claude` 都在最新提交上成功跑完,且没有未处理的问题。合入后确认主支线上 push 触发的 `ci` / `format` / `compliance` 为绿,红了先修,再合下一个。
 - 合入 `dev`、`dev` → `prod`、打 tag、改仓库设置,只由维护者做。
-- squash 合并时,提交正文要带 `Signed-off-by:`:GitHub 不会自动加,用 `gh pr merge` 时自己写进 `--body`,否则之后进 `dev` 或 `prod` 的 PR 会被 `branch-gate` 的 DCO 检查拦下。merge commit 免检,但它带进来的每个提交仍要有。
+- squash 合并时,提交正文要保留原提交的 `Signed-off-by:` 行:GitHub 不会自动加,用 `gh pr merge` 时自己写进 `--body`,否则之后进 `dev` 或 `prod` 的 PR 会被 `branch-gate` 的 DCO 检查拦下。merge commit 免检,但它带进来的每个提交仍要有。
 
 ## 4. 各 Workflow 触发范围一览
 

@@ -50,8 +50,8 @@ Run the same command list documented in `CLAUDE.md` §2 (single source of truth)
 
 - Maintainers review PRs and respond within a few working days.
 - Address **all** review comments — not only the bot comments (D2).
-- A sub-PR (`feat/*` → `feature/<name>`, same repository) may be merged once the local gates pass, every comment is handled and the review is clean, also by an AI agent. Only the maintainer merges fork PRs and anything into `dev` or `prod`, creates tags and changes repository settings.
-- A squash merge needs a `Signed-off-by:` line in the commit body. GitHub does not add it, and without it the DCO check fails on a later PR to `dev` or `prod`.
+- A sub-PR (`feat/*` → `feature/<name>`, same repository) may be merged once the local gates pass, every comment is handled and the review is clean (see `CLAUDE.md` §3), also by an AI agent. Only the maintainer merges fork PRs and anything into `dev` or `prod`, creates tags and changes repository settings.
+- A squash merge must keep the `Signed-off-by:` lines of the original commits in its body. GitHub does not add them, and without them the DCO check fails on a later PR to `dev` or `prod`.
 
 ## 8. ★ Frozen contract — PRs that will not be accepted
 
