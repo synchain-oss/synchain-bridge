@@ -19,6 +19,7 @@
 
 ### 持续集成
 
+- **新增 `.github/dependabot.yml`**:只收 `web-preview` 的 npm 安全更新,不开常规版本更新;PR 自动打 `type/deps` 与 `prio/P3`。
 - **Claude 评审改用 Opus 5.6**:`claude-review` 由调用方显式传 `model: claude-opus-5-6`,不再用中央默认值,workflow 名改为
   `Claude PR Review (Opus 5.6)`;`review-dispatch`(`/review`)用同一个模型,`claude-code-action` 从 main 上的提交
   (Claude Code 2.1.280)改钉 tag `v1.0.253`(Claude Code 2.1.303,与中央 workflow 相同)。触发面与检查名不变。
