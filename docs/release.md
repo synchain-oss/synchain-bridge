@@ -138,9 +138,11 @@ bash scripts/package-aax-macos.sh --mode unsigned --version 1.4.0 --build-dir bu
 
 发版分支流程：`feature/aax`（或其他 `feature/*`）→ `dev`（PR）→ `prod`（PR，只允许来自 `dev`）→ 在 `prod` 的合并提交上打 `vX.Y.Z`。正式 tag 只打在 `prod` 上，不打在 `dev` / `feature/*` 上。
 
-开 `dev` → `prod` 的 PR 之前，先查两类未关闭的 issue，**任一条列出了 issue 就暂停发版**，关掉后再继续（命令报错不算通过，先解决再重查）：
+开 `dev` → `prod` 的 PR 之前，先查两类未关闭的 issue，**任一条列出了 issue 就暂停发版**，关掉后再继续（命令报错不算通过，先解决再重查）。前两条命令确认标签在线上存在，应各打印一个标签名；标签不存在时它们报 404，而后两条只会返回空，看起来像没有阻塞项：
 
 ```powershell
+gh api repos/synchain-oss/synchain-bridge/labels/flag%2Frelease-blocker --jq .name
+gh api repos/synchain-oss/synchain-bridge/labels/prio%2FP0 --jq .name
 gh issue list -R synchain-oss/synchain-bridge --search "is:issue is:open label:flag/release-blocker"
 gh issue list -R synchain-oss/synchain-bridge --search "is:issue is:open label:prio/P0"
 ```
