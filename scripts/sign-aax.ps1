@@ -4,13 +4,10 @@
   只由维护者在本机手工执行;CI 不调用、流水线不持有任何签名凭据(CLAUDE.md §0 铁律 1)。
   AAX 是本项目唯一签名的格式(零售版 Pro Tools 只加载 PACE 签名件),VST3 / AU 仍按 U13 不签名。
 
-  两组参数各二选一(互斥,预检 0 判定):
-    签名身份  -CertThumbprint <SHA1>(推荐)→ --signid:证书留在「个人」证书库(CurrentUser\My 或 LocalMachine\My),
+  两个必给的参数(预检 0 判定):
+    签名身份  -CertThumbprint <SHA1> → --signid:证书留在「个人」证书库(CurrentUser\My 或 LocalMachine\My),
               不读证书口令,wraptool 的命令行上也没有 --keypassword
-              -KeyFile <pfx>(备选)→ --keyfile + --keypassword:pfx 口令交互读入
-    发布者    -WcGuid <GUID>(推荐)→ --wcguid:PACE Central 里为本产品建的 wrap 配置(要连 PACE 服务器,需账号口令,见下)
-              -CustomerNumber + -CustomerName [+ -ProductName,默认 'Synchain Bridge'](备选)
-              → --customernumber / --customername / --productname
+    发布者    -WcGuid <GUID> → --wcguid:PACE Central 里为本产品建的 wrap 配置(要连 PACE 服务器,需账号口令,见下)
   -Account 可选:不给就不传 --account,wraptool 用 iLok License Manager 的默认账号。PACE 账号口令两种给法:
     ① 推荐:事先手动执行一次带 --password 的 `wraptool sync --account <PACE 账号>`,口令存进 wraptool 自己的钥匙串,之后签名
        不用再给(`wraptool remove-pswd --account <PACE 账号>` 清除);
@@ -19,11 +16,11 @@
     预检 5d 的顺序找)。不给 --signtool 时 wraptool 6.0.1 在它的「默认位置」找不到 Windows SDK 的 signtool,报的却是
     "Can't sign with the certificate identified by the thumbprint ..."(证书本身没问题),实测 2026-10-08。
   摘要算法:默认经 --explicitsigningoptions 让 signtool 用 SHA256 文件摘要 + RFC 3161 时间戳(/fd sha256 /tr <Sectigo> /td sha256);
-    -LegacySha1Digest 回退到 wraptool 自己的默认命令(SHA1 文件摘要 + 旧式 /t 时间戳)。-KeyFile 方式只能走回退(见预检 0)。
+    -LegacySha1Digest 回退到 wraptool 自己的默认命令(SHA1 文件摘要 + 旧式 /t 时间戳)。
 
   流程(任一步失败即 exit 1):
-    预检 0 参数:Windows;两组参数各恰好一种;-WcGuid 是 GUID;-CertThumbprint 是 40 位 hex(容忍空格 / 冒号 / 从证书管理器
-           复制带出的不可见方向符);-KeyFile 须同时给 -LegacySha1Digest;-ExtraWraptoolArgs 不含口令、不覆盖本脚本管理的 flag
+    预检 0 参数:Windows;签名身份与发布者都给了;-WcGuid 是 GUID;-CertThumbprint 是 40 位 hex(容忍空格 / 冒号 / 从证书管理器
+           复制带出的不可见方向符);-ExtraWraptoolArgs 不含口令、不覆盖本脚本管理的 flag
            (长短写法都算,含 --signtool 与两个 signing options)
     预检 1 完整性:输入 zip 同目录的 .sha256 逐字节符合「64 位小写 hex + 两个空格 + zip 名 + LF」,且与实际哈希相等。
            只防损坏 / 下载不完整 —— .sha256 与 zip 是同一份下载,换得了 zip 就换得了 .sha256,防不了替换
@@ -35,12 +32,11 @@
            再用 gh run download 取回它的 aax-unsigned-* artifact,其中同名 zip 必须与输入 zip 字节相同。
            这是「哪些字节会被盖上签名」的信任根;不给 -SourceRunId 只记 WARN(本地自建件没有 run 可核对)
     预检 4 签名身份:-CertThumbprint 的证书在 Cert:\CurrentUser\My 或 Cert:\LocalMachine\My 里(只读打开证书库)、带私钥、
-           在有效期内、EKU 含代码签名;-KeyFile 存在,且解析后的完整路径不在仓库目录下(路径前缀 + git 公共目录两道判定,
-           覆盖本仓库的其他 worktree)
+           在有效期内、EKU 含代码签名
     预检 5 5a PACE_FUSION_HOME:进程环境里没有就从 Machine 级环境变量补上(装签名工具之前开的终端里没有它);两处都没有 FAIL
            5b 定位 wraptool:-WraptoolPath → $env:PACE_FUSION_HOME\bin\wraptool.exe → PATH →
               %ProgramFiles%\PACEAntiPiracy\Eden\Fusion\Versions\<版本号最高的>\bin\wraptool.exe → %ProgramFiles(x86)% 同一相对路径
-           5c `wraptool help` 的输出里有本次要用的全部 flag(按签名身份 / 发布者 / 账号方式 / 摘要算法决定),本脚本给它传值的
+           5c `wraptool help` 的输出里有本次要用的全部 flag(按账号方式 / 摘要算法决定),本脚本给它传值的
               flag 在 help 里也标着带值(`--x ] arg` / `--x arg`):哪天某个 flag 变成开关,值会变成多余的位置参数
            5d 定位 signtool:-SignToolPath → %ProgramFiles(x86)%\Windows Kits\10\bin\<版本号最高的>\x64\signtool.exe → PATH;
               都没有 FAIL(装 Windows SDK 的「Signing Tools」组件,或用 -SignToolPath 指定)。打印路径与版本
@@ -54,10 +50,10 @@
            始终传 --signtool <预检 5d 找到的 signtool>;默认另传 --explicitsigningoptions "sign /sha1 <指纹> /fd sha256 /tr <Sectigo>
            /td sha256"。实测 6.0.1(2026-10-08):这个值按空格切开后**整体替换** wraptool 默认的 signtool 参数(连 sign 子命令
            与 /sha1 都要自己给,--signid 此时不参与签名),文件路径仍由 wraptool 追加在最后。
-           口令(-KeyFile 的 pfx 口令、-PromptAccountPassword 的账号口令)只经 Read-Host -AsSecureString 读入;BSTR → 明文只在
-           调用瞬间存在,finally 里 ZeroFreeBSTR;回显的命令里口令 / PACE 账号 / wcguid / customer number 一律打码为 ****
+           口令(-PromptAccountPassword 的账号口令)只经 Read-Host -AsSecureString 读入;BSTR → 明文只在
+           调用瞬间存在,finally 里 ZeroFreeBSTR;回显的命令里口令 / PACE 账号 / wcguid 一律打码为 ****
     后检   wraptool verify --in <out DLL> 退出码 0;out 与 in 的文件清单相同、除 DLL 外逐字节相同(wraptool 只改了 DLL、没在
-           bundle 里留下多余文件);Authenticode 签名者指纹 = -CertThumbprint / pfx 指纹;默认要求带时间戳(-AllowNoTimestamp
+           bundle 里留下多余文件);Authenticode 签名者指纹 = -CertThumbprint;默认要求带时间戳(-AllowNoTimestamp
            显式放行);从 PE 证书表解出 PKCS#7,文件摘要与签名者摘要算法都必须是 SHA256(-LegacySha1Digest 时为 SHA1),默认方式
            下时间戳还必须是 RFC 3161、摘要 SHA256、且与签名对得上;调 package-aax.ps1 -Mode Signed 打包;再把产出的 zip 解压回读,
            复验 bundle 与 out 逐文件相同、wraptool verify、指纹与摘要算法;最后只**打印** gh release upload 命令,不自动执行
@@ -66,8 +62,8 @@
   (package-summary.md 里本次追加的段落会留下,只是记录,不是可上传的文件)。
 
   -DryRun:跑全部预检(第 7 步的解压也在临时目录里做,结束即删)并汇总 PASS / WARN / FAIL / SKIP,打印签名计划
-  (口令占位打码)与 package-aax.ps1 -DryRun 的输出;不读口令、不载入 pfx、不复制 bundle、不调用 wraptool sign、不产出任何文件。
-  KeyFile 不存在在 DryRun 下只记 WARN;KeyFile 位于仓库内、-CertThumbprint 在证书库里找不到,任何模式都 FAIL。
+  (口令占位打码)与 package-aax.ps1 -DryRun 的输出;不读口令、不复制 bundle、不调用 wraptool sign、不产出任何文件。
+  -CertThumbprint 在证书库里找不到,任何模式都 FAIL。
 
   已在 wraptool 6.0.1 实测(2026-10-08):默认安装位置 %ProgramFiles%\PACEAntiPiracy\Eden\Fusion\Versions\6\bin\wraptool.exe,
   安装器设 Machine 级 PACE_FUSION_HOME(没有它 wraptool 报 "The PACE_FUSION_HOME environment variable is not defined");
@@ -86,17 +82,15 @@
   在 signtool verify /pa 下"terminated in a root ... not trusted"、Get-AuthenticodeSignature 为 UnknownError,均属预期。
   已实测(2026-10-08):自签名证书 + PACE 签名的件,零售版 Pro Tools(Windows 11)照常加载;gh release upload 可直传 draft
   Release(v0.0.0-test 彩排)。
-  TO-VALIDATE:Pro Tools Intro 未单独实测;-KeyFile 身份与 --customernumber 发布者两条
-  备选路径未真签过(-KeyFile 下 wraptool 回显的 signtool 命令行可能含 pfx 口令,按字面打码;能否读 AES256 加密的 pfx,V8);
+  TO-VALIDATE:Pro Tools Intro 未单独实测;
   --explicitsigningoptions 方式下 --timestampretry 是否仍生效;证书在 Cert:\LocalMachine\My 时能否签(默认方式加 /sm,
   -LegacySha1Digest 方式看 wraptool 自己怎么找;实测只覆盖 CurrentUser\My)。
 
   禁止 Start-Transcript:本脚本不开 transcript,也不要在开着 transcript 的会话里运行(wraptool 的输出与本脚本的
-  日志都不该进任何落盘记录)。口令交互读取,不进本脚本的参数、日志与 shell 历史。-CertThumbprint 方式下 wraptool 的命令行上
-  没有证书口令;-KeyFile 方式的 pfx 口令与 -PromptAccountPassword 的账号口令只能经命令行参数交给 wraptool(--keypassword /
-  --pswd-no-save):签名那几秒本机进程列表可见,开着进程命令行审计(Security 4688 含命令行 / Sysmon / EDR)时会被记录。
+  日志都不该进任何落盘记录)。口令交互读取,不进本脚本的参数、日志与 shell 历史。证书口令不参与签名,wraptool 的
+  命令行上没有它;-PromptAccountPassword 的账号口令只能经命令行参数交给 wraptool(--pswd-no-save):签名那几秒本机进程列表可见,开着进程命令行审计(Security 4688 含命令行 / Sysmon / EDR)时会被记录。
   只在可信的单用户机器上执行,签名期间不要让他人登录本机。wraptool 的输出逐行把口令(含它在命令行里的转义形态)/ PACE 账号 /
-  wcguid / customer number 字面替换成 **** 后再显示,不给 -Account 时它打印的默认账号名同样打码。
+  wcguid 字面替换成 **** 后再显示,不给 -Account 时它打印的默认账号名同样打码。
 
   原生命令传参:$PSNativeCommandArgumentPassing 从 7.3 起才是正式特性(故 #Requires 7.3);Invoke-Wraptool 在函数作用域内
   显式设为 Standard,含双引号 / 空格的口令按 Windows 规则转义后原样交给 wraptool(7.2 的 Legacy 模式会把含 " 的口令
@@ -108,23 +102,19 @@
   & ./scripts/sign-aax.ps1 -UnsignedZip <下载目录>\SynchainBridge-AAX-v1.6.0-win64-UNSIGNED.zip -SourceRunId <run ID> `
        -CertThumbprint <证书 SHA1 指纹> -WcGuid <wrap 配置 GUID> -DryRun
   不要经 `pwsh scripts/sign-aax.ps1 ...`(等同 pwsh -File)传数组参数:-ExtraWraptoolArgs '--timestampretry','120' 这种写法在
-  -File 下不会被解析成数组,参数随之错位,报出「-CertThumbprint 与 -KeyFile 互斥」一类的假错(实测 2026-10-08)。
+  -File 下不会被解析成数组,多出来的值报「找不到接受自变量 '120' 的位置参数」。
 .EXAMPLE
-  备选组合:pfx + customer number,账号口令交互读入、不存钥匙串;-KeyFile 须加 -LegacySha1Digest
+  账号口令交互读入、不存钥匙串
   & ./scripts/sign-aax.ps1 -UnsignedZip <下载目录>\SynchainBridge-AAX-v1.6.0-win64-UNSIGNED.zip -SourceRunId <run ID> `
-       -KeyFile $env:USERPROFILE\.synchain-signing\synchain-aax-codesign.pfx -LegacySha1Digest `
-       -CustomerNumber <PACE customer number> -CustomerName <公司名> -Account <PACE 账号> -PromptAccountPassword -DryRun
+       -CertThumbprint <证书 SHA1 指纹> -WcGuid <wrap 配置 GUID> -Account <PACE 账号> -PromptAccountPassword -DryRun
 #>
 #Requires -Version 7.3
-[CmdletBinding()]
+# PositionalBinding 关掉:-File 下拆散的数组参数(见 .EXAMPLE)会多出一个裸值,按位置绑定会让它悄悄变成 -Account 等参数的值
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [Parameter(Mandatory)][string]$UnsignedZip,   # SynchainBridge-AAX-v<版本>-win64-UNSIGNED.zip,同目录须有 .sha256
-    [string]$CertThumbprint = '',                 # 签名身份(推荐):「个人」证书库里代码签名证书的 SHA1 指纹 → --signid
-    [string]$KeyFile = '',                        # 签名身份(备选):代码签名证书 .pfx,必须在仓库外 → --keyfile + --keypassword
-    [string]$WcGuid = '',                         # 发布者(推荐):PACE wrap 配置 GUID → --wcguid(日志里打码)
-    [string]$CustomerNumber = '',                 # 发布者(备选):PACE customer number → --customernumber(日志里打码)
-    [string]$CustomerName = '',                   # 与 -CustomerNumber 同用:公司名 → --customername
-    [string]$ProductName = 'Synchain Bridge',     # 与 -CustomerNumber 同用 → --productname
+    [string]$CertThumbprint = '',                 # 签名身份(必给):「个人」证书库里代码签名证书的 SHA1 指纹 → --signid
+    [string]$WcGuid = '',                         # 发布者(必给):PACE wrap 配置 GUID → --wcguid(日志里打码)
     [string]$Account = '',                        # 可选:PACE 账号 → --account(日志里打码);不给则用 iLok License Manager 的默认账号
     [string]$OutDir = 'dist/aax-signed',          # 相对路径按仓库根解析;dist/ 已被 .gitignore 覆盖
     [string]$WraptoolPath = '',                   # 不给就按预检 5b 的顺序找
@@ -132,7 +122,7 @@ param(
     [string[]]$ExtraWraptoolArgs = @(),           # 原样透传给 wraptool sign,例如 '--timestampretry','120'
     [string]$SourceRunId = '',                    # 产出该 zip 的 CI / release run 的 ID:给了就核对来源(预检 3b),不给只记 WARN
     [switch]$PromptAccountPassword,               # 交互读入 PACE 账号口令,经 --pswd-no-save 传(不写进钥匙串);须同时给 -Account
-    [switch]$LegacySha1Digest,                    # 回退到 wraptool 默认的 signtool 命令(SHA1 文件摘要 + 旧式时间戳);-KeyFile 方式必须给
+    [switch]$LegacySha1Digest,                    # 回退到 wraptool 默认的 signtool 命令(SHA1 文件摘要 + 旧式时间戳)
     [switch]$AllowNoTimestamp,                    # 放行不带时间戳的 Authenticode 签名(V3)
     [switch]$DryRun
 )
@@ -166,6 +156,7 @@ $OidLegacyStamp     = '1.2.840.113549.1.9.6'    # 未签名属性:PKCS#9 counter
 $DigestNames = @{ '1.3.14.3.2.26' = 'sha1'; '2.16.840.1.101.3.4.2.1' = 'sha256'; '2.16.840.1.101.3.4.2.2' = 'sha384'; '2.16.840.1.101.3.4.2.3' = 'sha512' }
 
 # 本脚本自己管理的 flag:-ExtraWraptoolArgs 不得重复给出(否则同一 flag 出现两次,以哪个为准取决于 wraptool 实现)。
+# --keyfile / --keypassword / --customernumber / --customername / --productname 本脚本不用,同样拦下:身份与发布者只有一种给法。
 # 长写法不区分大小写;短写法照 wraptool 6.0.1 `help` 的别名表,区分大小写(-p 是 --password、-P 是 --keypassword、
 # -i 是 --in、-I 是 --signid、-J 是 --extrasigningoptions),且 boost 风格允许值紧贴短 flag(-pXXX),所以按前缀拦。
 # signtool 的命令行整个由本脚本决定(--signtool + --explicitsigningoptions,6.0.1 help 里这两个都没有短写法),
@@ -179,7 +170,7 @@ function Resolve-RepoPath([string]$p) {
     return (Join-Path $RepoRoot $p)
 }
 
-# 用户给的路径(-UnsignedZip / -KeyFile / -WraptoolPath)按当前目录解析成完整路径,解析结果就是之后实际使用的路径
+# 用户给的路径(-UnsignedZip / -WraptoolPath / -SignToolPath)按当前目录解析成完整路径,解析结果就是之后实际使用的路径
 function Resolve-UserPath([string]$p) {
     return [System.IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($p))
 }
@@ -280,39 +271,6 @@ function Invoke-Gh([string[]]$GhArgs) {
     $out = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" })
     $err = @($all | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" })
     return [pscustomobject]@{ ExitCode = $code; Lines = $out; Err = ($err -join ' ') }
-}
-
-# 同一仓库的所有 worktree 共用同一个 git 公共目录(--git-common-dir);不在任何 git 工作树里则返回 $null
-function Get-GitCommonDir([string]$Dir) {
-    $r = Invoke-Git @('rev-parse', '--path-format=absolute', '--git-common-dir') $Dir
-    if ($r.ExitCode -ne 0 -or -not $r.Lines) { return $null }
-    return [System.IO.Path]::GetFullPath($r.Lines[0]).TrimEnd('\', '/')
-}
-
-# pfx 不得落在仓库目录下(CLAUDE.md §0 铁律 1)。两道判定:
-#   ① 完整路径前缀(不区分大小写;文件本身若是符号链接,链接目标同样比);
-#   ② git 兜底:KeyFile 所在(或最近一个已存在的上级)目录只要与本仓库共用同一个 git 公共目录就判在库内 ——
-#      覆盖经 junction / subst 指进仓库(git 会解析到真实路径)以及放在本仓库另一个 worktree 里两种情况。
-function Test-InsideRepo([string]$FullPath) {
-    $cmp = [System.StringComparison]::OrdinalIgnoreCase
-    $roots = @($RepoRoot.TrimEnd('\', '/'))
-    $cands = @($FullPath)
-    if (Test-Path -LiteralPath $FullPath) {
-        $t = (Get-Item -LiteralPath $FullPath -Force).ResolveLinkTarget($true)
-        if ($t) { $cands += $t.FullName }
-    }
-    foreach ($c in $cands) {
-        foreach ($r in $roots) {
-            if ($c.Equals($r, $cmp) -or $c.StartsWith($r + '\', $cmp)) { return $true }
-        }
-    }
-    $repoCommon = Get-GitCommonDir $RepoRoot
-    if (-not $repoCommon) { return $false }
-    $dir = Split-Path -Parent $FullPath
-    while ($dir -and -not (Test-Path -LiteralPath $dir -PathType Container)) { $dir = Split-Path -Parent $dir }
-    if (-not $dir) { return $false }
-    $common = Get-GitCommonDir $dir
-    return [bool]($common -and $common.Equals($repoCommon, $cmp))
 }
 
 function Get-EkuOids([System.Security.Cryptography.X509Certificates.X509Certificate2]$Cert) {
@@ -434,16 +392,14 @@ function Assert-SameBundle([string]$Ref, [string]$Bundle, [string]$Label, [switc
 
 # 本次要用的 wraptool flag(预检 5c 在 `wraptool help` 的输出里逐个找)
 function Get-RequiredFlags {
-    $f = @('--verbose', '--in', '--signtool')
-    if ($CertThumbprint) { $f += '--signid' } else { $f += @('--keyfile', '--keypassword') }
-    if ($WcGuid) { $f += '--wcguid' } else { $f += @('--customernumber', '--customername', '--productname') }
+    $f = @('--verbose', '--in', '--signtool', '--signid', '--wcguid')
     if ($Account) { $f += '--account' }
     if ($PromptAccountPassword) { $f += '--pswd-no-save' }
     if (-not $LegacySha1Digest) { $f += '--explicitsigningoptions' }
     return $f
 }
 
-# 默认方式交给 signtool 的完整参数(文件路径由 wraptool 追加)。只在 -CertThumbprint 方式下用(-KeyFile 须 -LegacySha1Digest)。
+# 默认方式交给 signtool 的完整参数(文件路径由 wraptool 追加)。
 # signtool /sha1 默认只查当前用户的 My 库;预检 4 也接受 Cert:\LocalMachine\My,证书在那里时按 signtool 文档加 /sm 改查本机库
 # (TO-VALIDATE:实测只覆盖了 CurrentUser\My;-LegacySha1Digest 走 wraptool 自己的命令,LocalMachine 下能否签同样未实测)
 function Get-ExplicitSigningOptions {
@@ -451,24 +407,16 @@ function Get-ExplicitSigningOptions {
     return "sign /sha1 $certThumb$sm /fd sha256 /tr $TimestampUrl /td sha256"
 }
 
-# wraptool sign 的参数表。-Masked 给回显用(口令 / 账号 / wcguid / customer number 换成 ****);真实参数只在签名那一步临时拼出。
+# wraptool sign 的参数表。-Masked 给回显用(口令 / 账号 / wcguid 换成 ****);真实参数只在签名那一步临时拼出。
 # 不给 --out:对 --in 指向的 DLL 原地签名(理由见文件头「签名」一段)
-function Get-SignArgs([string]$Dll, [string]$KeyPw = '', [string]$AccountPw = '', [switch]$Masked) {
+function Get-SignArgs([string]$Dll, [string]$AccountPw = '', [switch]$Masked) {
     # --verbose:实测 6.0.1 不回显口令,回显的 wcguid / 默认账号名经 Invoke-Wraptool 打码
     $a = @('sign', '--verbose', '--signtool', $(if ($script:SignTool) { $script:SignTool } else { '<signtool.exe>' }))
     if ($Account) { $a += @('--account', $(if ($Masked) { '****' } else { $Account })) }
-    if ($CertThumbprint) {
-        $a += @('--signid', $certThumb)   # 指纹是证书的公开属性,不打码
-        # 默认方式下 signtool 的参数整体换成下面这串,--signid 不参与签名(实测 6.0.1 不给也能签);仍照传,两种方式的身份参数一致
-        if (-not $LegacySha1Digest) { $a += @('--explicitsigningoptions', (Get-ExplicitSigningOptions)) }
-    } else {
-        $a += @('--keyfile', $(if ($keyFull) { $keyFull } else { '<KeyFile>' }), '--keypassword', $(if ($Masked) { '****' } else { $KeyPw }))
-    }
-    if ($WcGuid) {
-        $a += @('--wcguid', $(if ($Masked) { '****' } else { $WcGuid }))
-    } else {
-        $a += @('--customernumber', $(if ($Masked) { '****' } else { $CustomerNumber }), '--customername', $CustomerName, '--productname', $ProductName)
-    }
+    $a += @('--signid', $certThumb)   # 指纹是证书的公开属性,不打码
+    # 默认方式下 signtool 的参数整体换成下面这串,--signid 不参与签名(实测 6.0.1 不给也能签);仍照传,两种摘要方式的身份参数一致
+    if (-not $LegacySha1Digest) { $a += @('--explicitsigningoptions', (Get-ExplicitSigningOptions)) }
+    $a += @('--wcguid', $(if ($Masked) { '****' } else { $WcGuid }))
     if ($PromptAccountPassword) { $a += @('--pswd-no-save', $(if ($Masked) { '****' } else { $AccountPw })) }
     $a += @('--in', $Dll)
     return @($a + $ExtraWraptoolArgs)
@@ -479,65 +427,40 @@ $script:SignTool = $null
 $certThumb   = ($CertThumbprint -replace '[\s:\u200E\u200F]', '').ToUpperInvariant()   # 证书管理器里复制的指纹常带空格与不可见方向符
 $certWhere   = $null   # -CertThumbprint 找到的证书库位置(回显用)
 $certLoc     = $null   # 同上,CurrentUser / LocalMachine(LocalMachine 时默认方式给 signtool 加 /sm)
-$expectThumb = $null   # 后检要求的 Authenticode 签名者指纹:-CertThumbprint 方式在预检 4 定,-KeyFile 方式在签名前载入 pfx 时定
-$keyFull     = $null
+$expectThumb = $null   # 后检要求的 Authenticode 签名者指纹:预检 4 定
 $fusionAdded = $false  # 本脚本给进程补上了 PACE_FUSION_HOME:退出时撤掉
 $work      = $null
 $succeeded = $false
 $packaged  = $false   # 本次运行已产出发行名 zip:之后任何一步失败都要删掉它(见 finally)
 $signedZip = $null
 $exitCode  = 0
-$kp = $null
 $ap = $null
 
 try {
     # ---------------------------------------------------------------- 预检 0:参数
     try {
         if (-not $IsWindows) { throw '只支持 Windows(Authenticode 断言依赖 Get-AuthenticodeSignature);macOS 用 scripts/sign-aax-macos.sh' }
-        foreach ($n in 'CertThumbprint', 'KeyFile', 'WcGuid', 'CustomerNumber', 'CustomerName', 'ProductName', 'Account', 'WraptoolPath', 'SignToolPath') {
+        foreach ($n in 'CertThumbprint', 'WcGuid', 'Account', 'WraptoolPath', 'SignToolPath') {
             if ($PSBoundParameters.ContainsKey($n) -and -not ([string]$PSBoundParameters[$n]).Trim()) { throw "-$n 传入了空串" }
         }
-        if ($CertThumbprint -and $KeyFile) { throw '-CertThumbprint 与 -KeyFile 互斥:签名身份只能选一种' }
-        if (-not $CertThumbprint -and -not $KeyFile) {
-            throw '缺签名身份:给 -CertThumbprint <SHA1 指纹>(推荐,证书在「个人」证书库)或 -KeyFile <pfx>(备选)'
-        }
-        if ($WcGuid -and $CustomerNumber) { throw '-WcGuid 与 -CustomerNumber 互斥:发布者信息只能选一种' }
-        if (-not $WcGuid -and -not $CustomerNumber) {
-            throw '缺发布者信息:给 -WcGuid <wrap 配置 GUID>(推荐),或 -CustomerNumber 加 -CustomerName(备选)'
-        }
-        if ($CustomerNumber -and -not $CustomerName) { throw '-CustomerNumber 须同时给 -CustomerName(公司名)' }
-        if (-not $CustomerNumber -and ($PSBoundParameters.ContainsKey('CustomerName') -or $PSBoundParameters.ContainsKey('ProductName'))) {
-            throw '-CustomerName / -ProductName 只与 -CustomerNumber 同用(-WcGuid 方式下发布者与产品信息来自 wrap 配置)'
-        }
-        if ($WcGuid -and $WcGuid -cnotmatch '^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$') {
+        if (-not $CertThumbprint) { throw '缺签名身份:给 -CertThumbprint <SHA1 指纹>(证书在「个人」证书库)' }
+        if (-not $WcGuid) { throw '缺发布者信息:给 -WcGuid <wrap 配置 GUID>' }
+        if ($WcGuid -cnotmatch '^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$') {
             throw '-WcGuid 不是 GUID(期望 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx,不带花括号)'
         }
-        if ($CertThumbprint -and $certThumb -cnotmatch '^[0-9A-F]{40}$') {
+        if ($certThumb -cnotmatch '^[0-9A-F]{40}$') {
             throw '-CertThumbprint 不是 40 位十六进制的 SHA1 指纹(证书「详细信息 → 指纹」,或 Get-ChildItem Cert:\CurrentUser\My 的 Thumbprint 列)'
         }
-        if ($CustomerNumber -and ($CustomerNumber -match '\s' -or $CustomerNumber.StartsWith('-'))) {
-            throw '-CustomerNumber 不得含空白、不得以 - 开头'
-        }
-        # 以 - 开头的值会被 wraptool(boost 风格)当成短 flag
-        if ($CustomerNumber -and $CustomerName.StartsWith('-')) { throw '-CustomerName 不得以 - 开头' }
-        if ($CustomerNumber -and $ProductName.StartsWith('-')) { throw '-ProductName 不得以 - 开头' }
         if ($PromptAccountPassword -and -not $Account) {
             throw '-PromptAccountPassword 须同时给 -Account:读入的口令属于哪个 PACE 账号要明确'
-        }
-        # SHA256 要经 --explicitsigningoptions 把整条 signtool 参数交给 wraptool;-KeyFile 方式下这串里得带 /f <pfx> /p <口令>:
-        # wraptool 按空格切分(含空格的路径 / 口令怎么切未实测),--verbose 还会把整条 signtool 命令行打印出来
-        if ($KeyFile -and -not $LegacySha1Digest) {
-            throw ('-KeyFile 方式须同时给 -LegacySha1Digest(SHA1 文件摘要,wraptool 默认的 signtool 命令):SHA256 要把 pfx 路径与口令写进 ' +
-                '--explicitsigningoptions,本脚本不这么做。要 SHA256,把 pfx 导入「个人」证书库后改用 -CertThumbprint')
         }
         foreach ($a in $ExtraWraptoolArgs) {
             if ($a -like '*password*' -or $a -like '*pswd*') { throw "-ExtraWraptoolArgs 不得含口令类参数('$a'):口令只经交互读入,不进参数" }
             if ($a -match $ManagedFlagRe -or $a -cmatch $ManagedShortFlagRe) { throw "-ExtraWraptoolArgs 不得重复本脚本管理的 flag('$a')" }
         }
         if ($SourceRunId -and $SourceRunId -cnotmatch '^[0-9]+$') { throw "-SourceRunId 应为纯数字的 workflow run ID:'$SourceRunId'" }
-        Add-Check '0 参数' 'PASS' ("签名身份 {0};发布者 {1};账号 {2};摘要 {3};ExtraWraptoolArgs {4} 项" -f `
-            $(if ($CertThumbprint) { "-CertThumbprint $certThumb" } else { '-KeyFile' }),
-            $(if ($WcGuid) { '-WcGuid(格式正确)' } else { "-CustomerNumber / -CustomerName '$CustomerName' / -ProductName '$ProductName'" }),
+        Add-Check '0 参数' 'PASS' ("签名身份 -CertThumbprint {0};发布者 -WcGuid(格式正确);账号 {1};摘要 {2};ExtraWraptoolArgs {3} 项" -f `
+            $certThumb,
             $(if ($Account) { '-Account(打码)' + $(if ($PromptAccountPassword) { ' + 交互口令(--pswd-no-save)' } else { '' }) } else { 'iLok License Manager 默认账号' }),
             $(if ($LegacySha1Digest) { 'SHA1 + 旧式时间戳(-LegacySha1Digest)' } else { 'SHA256 + RFC 3161 时间戳' }),
             $ExtraWraptoolArgs.Count)
@@ -681,9 +604,7 @@ try {
     }
 
     # ---------------------------------------------------------------- 预检 4:签名身份
-    if ($CertThumbprint -and $KeyFile) {
-        Add-Check '4 签名身份' 'SKIP' '-CertThumbprint 与 -KeyFile 互斥(见预检 0)'
-    } elseif ($CertThumbprint) {
+    if ($CertThumbprint) {
         try {
             if ($certThumb -cnotmatch '^[0-9A-F]{40}$') { throw '指纹格式不对(见预检 0)' }
             # wraptool 的 --signid 在当前用户与本机两个「个人」库里找(实测 6.0.1 help);这里同样两处都查,只读打开,不写证书库
@@ -701,7 +622,7 @@ try {
             }
             if (-not $found.Count) {
                 throw ("证书库里找不到指纹 $certThumb(查了 Cert:\CurrentUser\My 与 Cert:\LocalMachine\My):先用 " +
-                    'scripts/new-selfsigned-codesign-cert.ps1 生成(不加 -RemoveFromStore),或把 pfx 导入「个人」证书库;只有 pfx 时改用 -KeyFile')
+                    'scripts/new-selfsigned-codesign-cert.ps1 生成(不加 -RemoveFromStore),或把 pfx 备份导入「个人」证书库')
             }
             $hit = $found | Where-Object { $_.Cert.HasPrivateKey } | Select-Object -First 1
             if (-not $hit) { throw "$($found[0].Where) 里的证书 $certThumb 没有关联私钥:wraptool 用它签不了名" }
@@ -717,20 +638,6 @@ try {
             $expectThumb = $certThumb
             Add-Check '4 签名身份' 'PASS' ("$certWhere\$certThumb;$($cert.Subject);带私钥;有效期至 " +
                 $cert.NotAfter.ToString('yyyy-MM-dd') + ";EKU 含代码签名;不读证书口令")
-        } catch { Add-Check '4 签名身份' 'FAIL' $_.Exception.Message }
-    } elseif ($KeyFile) {
-        try {
-            $keyFull = Resolve-UserPath $KeyFile
-            if (Test-InsideRepo $keyFull) {
-                throw "KeyFile 位于仓库目录内($keyFull):pfx 必须放在仓库外(CLAUDE.md §0 铁律 1),例如 `$env:USERPROFILE\.synchain-signing\"
-            }
-            if (Test-Path -LiteralPath $keyFull -PathType Leaf) {
-                Add-Check '4 签名身份' 'PASS' "-KeyFile $keyFull(仓库外;口令签名时交互读入)"
-            } elseif ($DryRun) {
-                Add-Check '4 签名身份' 'WARN' "-KeyFile 不存在:$keyFull —— DryRun 放行(位置在仓库外);真签名时必须存在"
-            } else {
-                throw "KeyFile 不存在:$keyFull"
-            }
         } catch { Add-Check '4 签名身份' 'FAIL' $_.Exception.Message }
     } else {
         Add-Check '4 签名身份' 'SKIP' '没给签名身份(见预检 0)'
@@ -905,22 +812,16 @@ try {
         Write-Host $(if ($SourceRunId) { "  0) 来源已按 run $SourceRunId 核对(见预检 3b)" } else { '  0) 未给 -SourceRunId:来源未核对(只验了完整性)' })
         Write-Host ("  1) 复制整个 bundle:{0} → {1},核对逐文件相同;之后只对 out 里的内层 DLL 原地签名" -f `
             $(if ($inBundle) { $inBundle } else { "<work>\in\$BundleName" }), $(if ($outBundle) { $outBundle } else { "<work>\out\$BundleName" }))
-        if ($CertThumbprint) {
-            Write-Host ("  2) 签名身份:{0}\{1} —— 不读证书口令,wraptool 命令行上没有 --keypassword" -f `
-                $(if ($certWhere) { $certWhere } else { '<个人证书库>' }), $certThumb)
-        } else {
-            Write-Host '  2) 签名身份:Read-Host -AsSecureString 读 pfx 口令(不进本脚本参数 / 日志 / transcript),载入 pfx 取指纹并确认带私钥、未过期'
-            Write-Host '     注意:签名那几秒 pfx 口令会以 --keypassword 出现在 wraptool 进程命令行里(wraptool 的限制),签名期间不要让他人登录本机'
-        }
+        Write-Host ("  2) 签名身份:{0}\{1} —— 不读证书口令,wraptool 命令行上没有 --keypassword" -f `
+            $(if ($certWhere) { $certWhere } else { '<个人证书库>' }), $certThumb)
         if ($PromptAccountPassword) {
-            Write-Host '     另读 PACE 账号口令,经 --pswd-no-save 传(不写进 wraptool 钥匙串;签名那几秒同样出现在 wraptool 进程命令行里)'
+            Write-Host '     读 PACE 账号口令,经 --pswd-no-save 传(不写进 wraptool 钥匙串;签名那几秒会出现在 wraptool 进程命令行里,签名期间不要让他人登录本机)'
         } else {
             Write-Host ('     不传账号口令:wraptool 用它钥匙串里存过的口令,或 iLok License Manager 默认账号的会话(-WcGuid 方式要连 PACE ' +
                 '服务器;连不上就先手动 sync 一次,见 docs/release.md §7.1)')
         }
         Write-Host ("  3) wraptool " + (Format-CommandLine $wtShow))
-        Write-Host ('  4) 后检:wraptool verify --verbose --in <out DLL> 退出码 0;out 与 in 只有内层 DLL 不同;Authenticode 签名者指纹 = ' +
-            $(if ($CertThumbprint) { '-CertThumbprint' } else { 'pfx 指纹' }) + ';' +
+        Write-Host ('  4) 后检:wraptool verify --verbose --in <out DLL> 退出码 0;out 与 in 只有内层 DLL 不同;Authenticode 签名者指纹 = -CertThumbprint;' +
             $(if ($LegacySha1Digest) { '文件 / 签名者摘要 SHA1' } else { '文件 / 签名者摘要 SHA256' }) + ';' +
             $(if ($AllowNoTimestamp) { '时间戳缺失放行(-AllowNoTimestamp)' } else { '必须带时间戳' }) +
             $(if ($LegacySha1Digest) { '' } else { '(带了就必须是 RFC 3161 / SHA256)' }))
@@ -966,50 +867,22 @@ try {
         Copy-Item -LiteralPath $inBundle -Destination $outBundle -Recurse -Force
         Assert-SameBundle $inBundle $outBundle '复制'
 
-        if ($KeyFile) {
-            # pfx 口令:只经交互读入,SecureString 全程;载入 pfx 同时验证口令、取预期指纹(EphemeralKeySet:私钥不落盘)
-            $kp = Read-Host -AsSecureString '代码签名证书 (.pfx) 口令'
-            try {
-                $pfx = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($keyFull, $kp,
-                    [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
-            } catch {
-                throw "载入 pfx 失败(口令错误或文件损坏 / 加密算法不受支持,见 V8):$($_.Exception.Message)"
-            }
-            try {
-                $expectThumb = $pfx.Thumbprint
-                if (-not $pfx.HasPrivateKey) { throw "pfx 里没有私钥:$keyFull" }
-                if ($pfx.NotAfter -lt (Get-Date)) { throw "证书已于 $($pfx.NotAfter) 过期" }
-                if ((Get-EkuOids $pfx) -notcontains $CodeSigningEku) { Write-Warning "证书没有 Code Signing EKU($CodeSigningEku);wraptool 可能拒收" }
-                Write-Host "pfx: Subject=$($pfx.Subject) Thumbprint=$expectThumb NotAfter=$($pfx.NotAfter)"
-            } finally {
-                $pfx.Dispose()
-            }
-        }
         if ($PromptAccountPassword) { $ap = Read-Host -AsSecureString 'PACE 账号口令(经 --pswd-no-save 传,不存钥匙串)' }
 
-        $bstrK = [IntPtr]::Zero
         $bstrA = [IntPtr]::Zero
-        $plainK = $null
         $plainA = $null
         $wtArgs = $null
         try {
             # BSTR → 明文只在这次调用期间存在;finally 里 ZeroFreeBSTR + 置空引用
-            if ($kp) {
-                $bstrK = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($kp)
-                $plainK = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstrK)
-            }
             if ($ap) {
                 $bstrA = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($ap)
                 $plainA = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstrA)
             }
-            $wtArgs = Get-SignArgs $outDll -KeyPw $plainK -AccountPw $plainA
-            # 实测 6.0.1:--verbose 会回显 wcguid 与 signtool 命令行(-KeyFile 方式下可能含 pfx 口令)—— 口令 / 账号 / wcguid /
-            # customer number 一律打码
-            $sign = Invoke-Wraptool $wtArgs -Display $wtShow -Redact @($plainK, $plainA, $Account, $WcGuid, $CustomerNumber)
+            $wtArgs = Get-SignArgs $outDll -AccountPw $plainA
+            # 实测 6.0.1:--verbose 会回显 wcguid 与 signtool 命令行 —— 口令 / 账号 / wcguid 一律打码
+            $sign = Invoke-Wraptool $wtArgs -Display $wtShow -Redact @($plainA, $Account, $WcGuid)
         } finally {
-            if ($bstrK -ne [IntPtr]::Zero) { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstrK) }
             if ($bstrA -ne [IntPtr]::Zero) { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstrA) }
-            $plainK = $null
             $plainA = $null
             $wtArgs = $null
         }
@@ -1020,7 +893,7 @@ try {
             $dll = Join-Path $Bundle $DllRel
             if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) { throw "${Label}:缺 $DllRel" }
             # 实测 6.0.1(2026-10-08):已签名 DLL 的 verify 退出码 0,输出 "The digital signature was verified"
-            $vr = Invoke-Wraptool @('verify', '--verbose', '--in', $dll) -Redact @($Account, $WcGuid, $CustomerNumber)
+            $vr = Invoke-Wraptool @('verify', '--verbose', '--in', $dll) -Redact @($Account, $WcGuid)
             if ($vr.ExitCode -ne 0) { throw "${Label}:wraptool verify 失败(exit $($vr.ExitCode))" }
             $sig = Get-AuthenticodeSignature -LiteralPath $dll
             if ($null -eq $sig.SignerCertificate) { throw "${Label}:DLL 没有 Authenticode 签名(Status=$($sig.Status))" }
@@ -1102,7 +975,6 @@ try {
                 'package-summary.md 里本次追加的段落只是记录)') -ForegroundColor Yellow
         }
     }
-    if ($kp) { $kp.Dispose() }
     if ($ap) { $ap.Dispose() }
     if ($fusionAdded) { Remove-Item -Path Env:PACE_FUSION_HOME -ErrorAction SilentlyContinue }
     if ($work -and (Test-Path -LiteralPath $work)) {

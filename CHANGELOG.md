@@ -6,6 +6,17 @@
 
 ## [未发布]
 
+### 变更
+
+- **AAX 签名脚本去掉两条没真签过、也没人用的备选路径**(#69;只影响维护者本机签名,插件与发行包不变):
+  `scripts/sign-aax.ps1` 去掉 `-KeyFile`(pfx + 交互口令,只能出 SHA1 摘要,口令会短暂出现在进程命令行里)与
+  `-CustomerNumber` / `-CustomerName` / `-ProductName`;`scripts/sign-aax-macos.sh` 去掉 `--customer-number` /
+  `--customer-name` / `--product-name`。签名身份只用 `-CertThumbprint`(macOS 为 `--signid`),发布者只用 `-WcGuid` /
+  `--wcguid`,这条路径传给 wraptool 的参数不变;对应的 wraptool 原生 flag 仍不许经 `-ExtraWraptoolArgs` / `--extra-arg`
+  透传。`sign-aax.ps1` 同时关掉按位置绑定参数:`pwsh -File` 下拆散的数组参数直接报错,不会悄悄变成别的参数的值。
+  `new-selfsigned-codesign-cert.ps1` 的 pfx 只作备份,换机器时先导入「个人」证书库。证书在 `Cert:\LocalMachine\My`、
+  默认摘要方式下的 `--timestampretry` 两项保留,仍标 TO-VALIDATE。
+
 ### 持续集成
 
 - **Claude 评审改用 Opus 5.6**:`claude-review` 由调用方显式传 `model: claude-opus-5-6`,不再用中央默认值,workflow 名改为

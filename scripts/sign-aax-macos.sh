@@ -8,17 +8,16 @@
 # 只由维护者在本机手工执行;CI 不调用、流水线不持有任何签名凭据(CLAUDE.md §0 铁律 1)。
 # AAX 是本项目唯一签名的格式(零售版 Pro Tools 只加载 PACE 签名件),VST3 / AU 仍按 U13 不签名不公证。
 #
-# 发布者二选一(互斥):--wcguid <GUID>(推荐,PACE Central 里为本产品建的 wrap 配置)或 --customer-number +
-# --customer-name [+ --product-name,默认 "Synchain Bridge"]。--account 可选:不给就不传,wraptool 用 iLok License Manager 的
+# 发布者用 --wcguid <GUID>(必给,PACE Central 里为本产品建的 wrap 配置)。--account 可选:不给就不传,wraptool 用 iLok License Manager 的
 # 默认账号。PACE 账号口令两种给法:事先手动执行一次带 --password 的 `wraptool sync --account <PACE 账号>`,口令存进 wraptool
 # 自己的钥匙串(推荐,之后签名不用再给;`wraptool remove-pswd --account <PACE 账号>` 清除);或 --prompt-account-password
 # (须同时给 --account)交互读入,经 --pswd-no-save 传,不写进钥匙串。
 # 这几条与 `help` 写法、v6 安装路径都已在 Windows 版 wraptool 6.0.1 上实测(2026-10-08,见 scripts/sign-aax.ps1)。mac 上
-# 2026-11-07 用 wraptool 6.0.2 实测过的项在下文就地标「mac 实测」(汇总见本段末尾);--account / --pswd-no-save /
-# --customernumber 在 mac 上还没用过,照样标 TO-VALIDATE。
+# 2026-11-07 用 wraptool 6.0.2 实测过的项在下文就地标「mac 实测」(汇总见本段末尾);--account / --pswd-no-save
+# 在 mac 上还没用过,照样标 TO-VALIDATE。
 #
 # 流程(任一步失败即 exit 1):
-#   预检 0 参数:发布者恰好一种;--wcguid 是 GUID;--customer-number 须配 --customer-name;--prompt-account-password 须配
+#   预检 0 参数:给了 --wcguid 且是 GUID;--prompt-account-password 须配
 #          --account;--extra-arg 不含口令、不覆盖本脚本管理的 flag(长短写法都算)
 #   预检 1 完整性:输入 zip 同目录的 .sha256 逐字节等于 "<小写 hash><两个空格><zip 名>\n"(shasum -a 256)。
 #          只防损坏 / 下载不完整 —— .sha256 与 zip 是同一份下载,换得了 zip 就换得了 .sha256,防不了替换
@@ -33,15 +32,15 @@
 #   预检 5 定位 wraptool(mac 实测:6.0.2 装在 Versions/6/bin/wraptool,不设 PACE_FUSION_HOME 也能用):
 #          --wraptool → $PACE_FUSION_HOME/bin/wraptool → PATH →
 #          /Applications/PACEAntiPiracy/Eden/Fusion/Versions/<版本号最高的>/bin/wraptool;`wraptool help` 的输出里有本次要用的
-#          全部 flag(按发布者 / 账号方式决定;v6 的 `help sign` 不合法,Windows 实测 exit 9),传值的 flag 在 help 里标着 arg
+#          全部 flag(按账号方式决定;v6 的 `help sign` 不合法,Windows 实测 exit 9),传值的 flag 在 help 里标着 arg
 #   预检 6 iLok 只提醒不硬检
 #   预检 7 ditto -x -k 解到全新临时目录(保留可执行位):bundle 存在、arm64-only、没有签名 Authority,
 #          且 `wraptool verify` 必须失败、失败原因必须是「未签名」(已签过的件重签会报错):输出里有 NOT signed(Windows 文案),
 #          或输入只有链接器的 ad-hoc 签名(Signature=adhoc、Sealed Resources=none)且报 PlatformResourcesNotFound / -67056
 #          (mac 实测文案)
-#   签名   wraptool sign --verbose [--account] --signid (--wcguid | --customernumber --customername --productname)
+#   签名   wraptool sign --verbose [--account] --signid --wcguid
 #          [--pswd-no-save] --in --out [--extra-arg ...](mac 实测:--in 给 bundle 目录、--out 指向新路径都可以);
-#          第一次签名可能弹出钥匙串授权框,需要人点;回显的命令里 PACE 账号 / wcguid / customer number / 口令一律打码为 ****;
+#          第一次签名可能弹出钥匙串授权框,需要人点;回显的命令里 PACE 账号 / wcguid / 口令一律打码为 ****;
 #          wraptool --verbose 会回显 wcguid(「with this wrap config guid」一行)与默认账号名(mac 实测),它的输出逐行把这些值
 #          字面替换成 **** 后再显示
 #   后检   wraptool verify;codesign --verify --deep --strict;codesign -dv 的 Authority= 等于 --signid 且不是 ad-hoc;
@@ -71,7 +70,7 @@
 #   - 已信任的自签名身份在 find-identity 的两段里各出现一次,按 SHA-1 去重后恰好 1 个(预检 4 PASS)。
 #   签名与后检是在同一台 Mac 上按本脚本同一组 wraptool / codesign 命令手工跑的;本脚本的签名段与
 #   package-aax-macos.sh --mode signed 还没在 mac 上整体跑过(首次正式签名时核对)。
-# TO-VALIDATE(mac 上仍未实测):--account / --pswd-no-save / --customernumber 的用法(Windows 6.0.1 已实测,mac 版照搬);
+# TO-VALIDATE(mac 上仍未实测):--account / --pswd-no-save 的用法(Windows 6.0.1 已实测,mac 版照搬);
 # V5 --extrasigningoptions "--timestamp" 对自签名 / Apple Development 身份是否可用(默认不加,不加也能加载);V6 自签名身份
 # **未被信任**时不加 -v 的 find-identity 行为。(V11 gh release upload 直传 draft 与平台无关,已在 Windows 侧
 # v0.0.0-test 彩排实测。)
@@ -81,7 +80,7 @@
 #
 # 用法:
 #   bash scripts/sign-aax-macos.sh --unsigned-zip <SynchainBridge-AAX-v*-macos-arm64-UNSIGNED.zip>
-#        --signid "<钥匙串身份名>" (--wcguid <GUID> | --customer-number <号> --customer-name <公司名> [--product-name <名>])
+#        --signid "<钥匙串身份名>" --wcguid <GUID>
 #        [--account <PACE 账号> [--prompt-account-password]] [--source-run-id <run ID>]
 #        [--out-dir dist/aax-signed] [--wraptool <path>] [--extra-arg <arg>]... [--dry-run]
 
@@ -95,13 +94,10 @@ die() {
 
 usage() {
     cat <<'USAGE'
-用法: sign-aax-macos.sh --unsigned-zip <zip> --signid "<钥匙串身份名>" (--wcguid <GUID> | --customer-number <号> --customer-name <公司名>) [选项]
+用法: sign-aax-macos.sh --unsigned-zip <zip> --signid "<钥匙串身份名>" --wcguid <GUID> [选项]
   --unsigned-zip <path>      必填:SynchainBridge-AAX-v<版本>-macos-arm64-UNSIGNED.zip,同目录须有 .sha256
   --signid <name>            必填:钥匙串里代码签名身份的完整名字(security find-identity -p codesigning 列出的引号内文字)
-  --wcguid <GUID>            发布者(推荐):PACE wrap 配置 GUID(日志里打码);与 --customer-number 二选一
-  --customer-number <号>     发布者(备选):PACE customer number(日志里打码);须同时给 --customer-name
-  --customer-name <公司名>   与 --customer-number 同用
-  --product-name <名>        与 --customer-number 同用,默认 "Synchain Bridge"
+  --wcguid <GUID>            必填:发布者,PACE wrap 配置 GUID(日志里打码)
   --account <name>           可选:PACE 账号(日志里打码);不给则用 iLok License Manager 的默认账号
   --prompt-account-password  交互读入 PACE 账号口令,经 --pswd-no-save 传(不写进 wraptool 钥匙串);须同时给 --account
   --source-run-id <id>       产出该 zip 的 ci / release run 的 ID:给了就核对来源(需 gh 已登录),不给只记 WARN
@@ -115,10 +111,6 @@ USAGE
 UNSIGNED_ZIP=""
 ACCOUNT=""
 WCGUID=""
-CUSTOMER_NUMBER=""
-CUSTOMER_NAME=""
-PRODUCT_NAME="Synchain Bridge"
-PRODUCT_NAME_GIVEN=0
 SIGNID=""
 SOURCE_RUN_ID=""
 OUT_DIR="dist/aax-signed"
@@ -133,9 +125,6 @@ while [ $# -gt 0 ]; do
         --unsigned-zip) [ $# -ge 2 ] || die "--unsigned-zip 缺少取值"; UNSIGNED_ZIP="$2"; shift 2 ;;
         --account)      [ $# -ge 2 ] || die "--account 缺少取值";      ACCOUNT="$2"; shift 2 ;;
         --wcguid)       [ $# -ge 2 ] || die "--wcguid 缺少取值";       WCGUID="$2"; shift 2 ;;
-        --customer-number) [ $# -ge 2 ] || die "--customer-number 缺少取值"; CUSTOMER_NUMBER="$2"; shift 2 ;;
-        --customer-name)   [ $# -ge 2 ] || die "--customer-name 缺少取值";   CUSTOMER_NAME="$2"; shift 2 ;;
-        --product-name)    [ $# -ge 2 ] || die "--product-name 缺少取值";    PRODUCT_NAME="$2"; PRODUCT_NAME_GIVEN=1; shift 2 ;;
         --signid)       [ $# -ge 2 ] || die "--signid 缺少取值";       SIGNID="$2"; shift 2 ;;
         --source-run-id) [ $# -ge 2 ] || die "--source-run-id 缺少取值"; SOURCE_RUN_ID="$2"; shift 2 ;;
         --out-dir)      [ $# -ge 2 ] || die "--out-dir 缺少取值";      OUT_DIR="$2"; shift 2 ;;
@@ -180,8 +169,7 @@ WRAPTOOL_VERSIONS_DIR="/Applications/PACEAntiPiracy/Eden/Fusion/Versions"
 
 # 本次要用的 wraptool flag(预检 5b 在 `wraptool help` 的输出里逐个找)
 required_flags() {
-    local f="--verbose --signid --in --out"
-    if [ -n "$WCGUID" ]; then f="$f --wcguid"; else f="$f --customernumber --customername --productname"; fi
+    local f="--verbose --signid --wcguid --in --out"
     if [ -n "$ACCOUNT" ]; then f="$f --account"; fi
     if [ "$PROMPT_AP" -eq 1 ]; then f="$f --pswd-no-save"; fi
     printf '%s' "$f"
@@ -211,7 +199,7 @@ fmt_cmd() {
     printf '%s' "${out# }"
 }
 
-# wraptool 的输出逐行把这些值(口令 / 账号 / wcguid / customer number)字面替换成 **** 再显示
+# wraptool 的输出逐行把这些值(口令 / 账号 / wcguid)字面替换成 **** 再显示
 redact_stream() {
     local line s acct_re='^(.*[Aa]ccount for this operation:[[:space:]]*).+$'
     while IFS= read -r line || [ -n "$line" ]; do
@@ -272,29 +260,17 @@ trap on_exit EXIT
 # ---------------------------------------------------------------- 预检 0:参数
 p0_err=""
 guid_re='^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$'
-if [ -n "$WCGUID" ] && [ -n "$CUSTOMER_NUMBER" ]; then
-    p0_err="--wcguid 与 --customer-number 互斥:发布者信息只能选一种"
-elif [ -z "$WCGUID" ] && [ -z "$CUSTOMER_NUMBER" ]; then
-    p0_err="缺发布者信息:给 --wcguid <GUID>(推荐),或 --customer-number 加 --customer-name(备选)"
-elif [ -n "$WCGUID" ] && ! [[ "$WCGUID" =~ $guid_re ]]; then
+if [ -z "$WCGUID" ]; then
+    p0_err="缺发布者信息:给 --wcguid <GUID>"
+elif ! [[ "$WCGUID" =~ $guid_re ]]; then
     p0_err="--wcguid 不是 GUID(期望 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx,不带花括号)"
-elif [ -n "$CUSTOMER_NUMBER" ] && [ -z "$CUSTOMER_NAME" ]; then
-    p0_err="--customer-number 须同时给 --customer-name(公司名)"
-elif [ -z "$CUSTOMER_NUMBER" ] && { [ -n "$CUSTOMER_NAME" ] || [ "$PRODUCT_NAME_GIVEN" -eq 1 ]; }; then
-    p0_err="--customer-name / --product-name 只与 --customer-number 同用(--wcguid 方式下发布者与产品信息来自 wrap 配置)"
-elif [[ "$CUSTOMER_NUMBER" =~ [[:space:]] || "$CUSTOMER_NUMBER" == -* ]]; then
-    p0_err="--customer-number 不得含空白、不得以 - 开头"
-elif [ -n "$CUSTOMER_NUMBER" ] && [[ "$CUSTOMER_NAME" == -* || "$PRODUCT_NAME" == -* ]]; then
-    # 以 - 开头的值会被 wraptool(boost 风格)当成短 flag
-    p0_err="--customer-name / --product-name 不得以 - 开头"
-elif [ -z "$PRODUCT_NAME" ]; then
-    p0_err="--product-name 传入了空串"
 elif [ "$PROMPT_AP" -eq 1 ] && [ -z "$ACCOUNT" ]; then
     p0_err="--prompt-account-password 须同时给 --account:读入的口令属于哪个 PACE 账号要明确"
 fi
 # 本脚本管理的长 flag 不区分大小写(与 Windows 侧 -match 同口径;--password / --pswd-no-save 由 *password* / *pswd* 覆盖);
 # 短写法照 wraptool 6.0.1 `help` 的别名表,区分大小写(-p 是 --password、-P 是 --keypassword、-i 是 --in、-I 是 --signid),
-# boost 风格允许值紧贴短 flag(-pXXX),所以按前缀拦
+# boost 风格允许值紧贴短 flag(-pXXX),所以按前缀拦。--customernumber / --customername / --productname / --keyfile /
+# --keypassword 本脚本不用,同样拦下:身份与发布者只有一种给法
 managed_re='^--(account|wcguid|wcfile|customernumber|customername|productname|signid|keyfile|keypassword|in|out)(=|$)'
 if [ "$EXTRA_N" -gt 0 ]; then
     for a in "${EXTRA[@]}"; do
@@ -311,11 +287,10 @@ fi
 case "$SOURCE_RUN_ID" in
     *[!0-9]*) p0_err="--source-run-id 应为纯数字的 workflow run ID:'$SOURCE_RUN_ID'" ;;
 esac
-if [ -n "$WCGUID" ]; then p0_publisher="wcguid 格式正确"; else p0_publisher="customer number / customer name \"$CUSTOMER_NAME\" / product name \"$PRODUCT_NAME\""; fi
 if [ -n "$ACCOUNT" ]; then p0_account="--account(打码)"; else p0_account="iLok License Manager 默认账号"; fi
 if [ "$PROMPT_AP" -eq 1 ]; then p0_account="$p0_account + 交互口令(--pswd-no-save)"; fi
 if [ -z "$p0_err" ]; then
-    check PASS "0 参数" "发布者 $p0_publisher;账号 $p0_account;extra-arg $EXTRA_N 项"
+    check PASS "0 参数" "发布者 wcguid 格式正确;账号 $p0_account;extra-arg $EXTRA_N 项"
 else
     check FAIL "0 参数" "$p0_err"
 fi
@@ -603,7 +578,7 @@ if [ "$ZIP_OK" -eq 1 ]; then
         echo "> wraptool verify --in $(fmt_cmd "$IN_BUNDLE")"
         v_rc=0
         v_raw="$("$WT" verify --in "$IN_BUNDLE" 2>&1)" || v_rc=$?
-        v_out="$(printf '%s\n' "$v_raw" | redact_stream "$ACCOUNT" "$WCGUID" "$CUSTOMER_NUMBER")"
+        v_out="$(printf '%s\n' "$v_raw" | redact_stream "$ACCOUNT" "$WCGUID")"
         if [ "$v_rc" -eq 0 ]; then
             check FAIL "7b wraptool verify" "wraptool verify 对输入 bundle 返回成功 —— 它已经签过(重签会报错),中止"
         elif grep -q 'NOT signed' <<< "$v_out"; then
@@ -631,11 +606,7 @@ SIGNED_ZIP=""
 SHOW_ARGS=(sign --verbose)                        # mac 实测:--verbose 会回显 wcguid 与默认账号名,真实输出一律经 redact_stream
 if [ -n "$ACCOUNT" ]; then SHOW_ARGS+=(--account '****'); fi
 SHOW_ARGS+=(--signid "$SIGNID")
-if [ -n "$WCGUID" ]; then
-    SHOW_ARGS+=(--wcguid '****')
-else
-    SHOW_ARGS+=(--customernumber '****' --customername "$CUSTOMER_NAME" --productname "$PRODUCT_NAME")
-fi
+SHOW_ARGS+=(--wcguid '****')
 if [ "$PROMPT_AP" -eq 1 ]; then SHOW_ARGS+=(--pswd-no-save '****'); fi
 SHOW_ARGS+=(--in "${IN_BUNDLE:-<work>/in/$AAX_NAME}"       # mac 实测:收 bundle 目录
             --out "${OUT_BUNDLE:-<work>/out/$AAX_NAME}")   # mac 实测:可以指向新路径
@@ -704,11 +675,7 @@ fi
 WT_ARGS=(sign --verbose)
 if [ -n "$ACCOUNT" ]; then WT_ARGS+=(--account "$ACCOUNT"); fi
 WT_ARGS+=(--signid "$SIGNID")
-if [ -n "$WCGUID" ]; then
-    WT_ARGS+=(--wcguid "$WCGUID")
-else
-    WT_ARGS+=(--customernumber "$CUSTOMER_NUMBER" --customername "$CUSTOMER_NAME" --productname "$PRODUCT_NAME")
-fi
+WT_ARGS+=(--wcguid "$WCGUID")
 if [ "$PROMPT_AP" -eq 1 ]; then WT_ARGS+=(--pswd-no-save "$AP"); fi
 WT_ARGS+=(--in "$IN_BUNDLE"      # mac 实测:收 bundle 目录
           --out "$OUT_BUNDLE")   # mac 实测:可以指向新路径
@@ -718,7 +685,7 @@ echo "> wraptool $(fmt_cmd "${SHOW_ARGS[@]}")"
 echo "(第一次用该身份签名可能弹出钥匙串授权框,需要人点「始终允许」或「允许」)"
 # mac 实测:--verbose 回显 wcguid(「with this wrap config guid」一行)与默认账号名 —— 输出经 redact_stream 逐行打码再显示
 set +e
-"$WT" "${WT_ARGS[@]}" 2>&1 | redact_stream "$AP" "$ACCOUNT" "$WCGUID" "$CUSTOMER_NUMBER"
+"$WT" "${WT_ARGS[@]}" 2>&1 | redact_stream "$AP" "$ACCOUNT" "$WCGUID"
 sign_rcs=("${PIPESTATUS[@]}")
 set -e
 sign_rc="${sign_rcs[0]}"
@@ -733,7 +700,7 @@ assert_signed_bundle() {   # assert_signed_bundle <bundle> <标签>
     echo "> wraptool verify --verbose --in $(fmt_cmd "$b")"
     set +e
     # mac 实测:已签名件 verify 退出码 0(输出 "The binary was signed, but not wrapped."),这里按 0 判通过
-    "$WT" verify --verbose --in "$b" 2>&1 | redact_stream "$ACCOUNT" "$WCGUID" "$CUSTOMER_NUMBER"
+    "$WT" verify --verbose --in "$b" 2>&1 | redact_stream "$ACCOUNT" "$WCGUID"
     local rcs=("${PIPESTATUS[@]}")
     set -e
     [ "${rcs[0]}" -eq 0 ] || die "$label:wraptool verify 失败(exit ${rcs[0]})"

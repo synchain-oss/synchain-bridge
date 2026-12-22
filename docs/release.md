@@ -251,7 +251,7 @@ git tag v1.5.0 $sha && git push origin v1.5.0
 >
 > 这次的签名与后检是按 `sign-aax-macos.sh` 的同一组命令手工跑的；脚本的签名段与 `package-aax-macos.sh --mode signed` 还没在 mac 上整体跑过，首次正式签名时核对。
 >
-> 仍标 **TO-VALIDATE** 的：Pro Tools Intro 未单独实测；`-KeyFile` 身份与 customer number 发布者这两条备选路径还没真签过；证书放在 `Cert:\LocalMachine\My`（而不是 `CurrentUser\My`）时能否签；macOS 上的 `--account` / `--prompt-account-password` / customer number、`--timestamp`（V5）、未被信任的自签名身份能否被 `find-identity` 找到（V6），以及用户不去掉隔离属性时 Pro Tools 是否拒绝加载。签名脚本的预检在 flag 不符时会中止并提示；核对完删除脚本与本节里的标记。
+> 仍标 **TO-VALIDATE** 的：Pro Tools Intro 未单独实测；证书放在 `Cert:\LocalMachine\My`（而不是 `CurrentUser\My`）时能否签；macOS 上的 `--account` / `--prompt-account-password`、`--timestamp`（V5）、未被信任的自签名身份能否被 `find-identity` 找到（V6），以及用户不去掉隔离属性时 Pro Tools 是否拒绝加载。签名脚本的预检在 flag 不符时会中止并提示；核对完删除脚本与本节里的标记。
 
 ### 7.1 一次性准备（Windows）
 
@@ -259,7 +259,7 @@ git tag v1.5.0 $sha && git push origin v1.5.0
    - 安装器把 `wraptool.exe` 放在 `%ProgramFiles%\PACEAntiPiracy\Eden\Fusion\Versions\6\bin\`，并设置 Machine 级环境变量 `PACE_FUSION_HOME`。**装完要新开一个终端**：装之前就开着的终端里没有这个变量，wraptool 会报 "The PACE_FUSION_HOME environment variable is not defined"。`sign-aax.ps1` 发现进程里没有它时会从 Machine 级补上（退出时撤掉）；两处都没有就 FAIL，提示新开终端或重装签名工具。
    - `sign-aax.ps1` 依次找 `-WraptoolPath`、`$env:PACE_FUSION_HOME\bin\wraptool.exe`、PATH、`%ProgramFiles%\PACEAntiPiracy\Eden\Fusion\Versions\<版本号最高的>\bin\wraptool.exe`，最后试 `%ProgramFiles(x86)%` 下的同一路径。
    - 另需 Windows SDK 的 `signtool.exe`（安装 Windows SDK 时勾选「Windows SDK Signing Tools for Desktop Apps」组件）。wraptool 6.0.1 在它自己的「默认位置」找不到 SDK 10.0.19041 的 signtool，所以 `sign-aax.ps1` 每次都经 `--signtool` 显式指定。查找顺序：`-SignToolPath`、`%ProgramFiles(x86)%\Windows Kits\10\bin\<版本号最高的>\x64\signtool.exe`、PATH；都找不到就 FAIL。预检会打印找到的路径和版本。
-2. 在 PACE Central 里为本产品建好产品与 wrap 配置，拿到 wcguid。没有 wcguid 时，可以改用 PACE 发的 customer number（`-CustomerNumber` 加 `-CustomerName`）。
+2. 在 PACE Central 里为本产品建好产品与 wrap 配置，拿到 wcguid（签名脚本只收 wcguid）。
 3. 生成自签名代码签名证书（先 `-WhatIf` 预演，不写证书库）：
 
    ```powershell
@@ -267,10 +267,10 @@ git tag v1.5.0 $sha && git push origin v1.5.0
    pwsh scripts/new-selfsigned-codesign-cert.ps1   # 证书留在 Cert:\CurrentUser\My;pfx 默认导出到 $env:USERPROFILE\.synchain-signing\synchain-aax-codesign.pfx
    ```
 
-   记下脚本最后打印的 **Thumbprint**，签名时传给 `sign-aax.ps1 -CertThumbprint`（推荐方式：wraptool 直接用「个人」证书库里的证书签名，不读 pfx 口令，wraptool 的命令行上也没有 `--keypassword`）。这种方式要求证书留在 `Cert:\CurrentUser\My`，所以**不要加 `-RemoveFromStore`**；加了就只能用 `-KeyFile <pfx>` 方式。pwsh 7 里没有 PKI cmdlet 时，改用 `powershell.exe -File scripts/new-selfsigned-codesign-cert.ps1`（TO-VALIDATE）。证书是自签名的：用户在「属性 → 数字签名」里会看到不受信任的签名者，属预期；零售版 Pro Tools 照常加载（2026-10-08 实测，Windows 11）。
+   记下脚本最后打印的 **Thumbprint**，签名时传给 `sign-aax.ps1 -CertThumbprint`（wraptool 直接用「个人」证书库里的证书签名，不读 pfx 口令，wraptool 的命令行上也没有 `--keypassword`）。证书要留在 `Cert:\CurrentUser\My`，所以**不要加 `-RemoveFromStore`**；加了就得先把 pfx 导回证书库才能签名。pwsh 7 里没有 PKI cmdlet 时，改用 `powershell.exe -File scripts/new-selfsigned-codesign-cert.ps1`（TO-VALIDATE）。证书是自签名的：用户在「属性 → 数字签名」里会看到不受信任的签名者，属预期；零售版 Pro Tools 照常加载（2026-10-08 实测，Windows 11）。
 
-4. 把 pfx 和口令备份进密码管理器：pfx 是证书的仓库外备份（换机器时导入「个人」证书库，就能接着用 `-CertThumbprint`），也可以直接交给 `-KeyFile`。pfx 只放在仓库外（`.gitignore` 也已忽略 `*.pfx` / `*.p12` / `*.pvk`）；PACE 账号、wcguid 与 customer number 只在签名时作为命令行参数传入，**不写进任何入库文件**。
-5. **PACE 账号口令**。`-WcGuid` 方式签名要连 PACE 服务器，需要账号口令。两种处理方式：
+4. 把 pfx 和口令备份进密码管理器：pfx 是证书的仓库外备份（换机器时导入「个人」证书库，就能接着用 `-CertThumbprint`；签名脚本不直接读 pfx）。pfx 只放在仓库外（`.gitignore` 也已忽略 `*.pfx` / `*.p12` / `*.pvk`）；PACE 账号与 wcguid 只在签名时作为命令行参数传入，**不写进任何入库文件**。
+5. **PACE 账号口令**。签名要连 PACE 服务器，需要账号口令。两种处理方式：
    - 推荐：先手动执行一次带 `--password` 的 `sync`，口令存进 wraptool 自己的钥匙串（与 iLok License Manager 的口令分开保存），之后签名不用再给：
 
      ```powershell
@@ -299,7 +299,7 @@ git tag v1.5.0 $sha && git push origin v1.5.0
   2. **Apple ID**：Xcode → Settings → Accounts 移除 Apple ID。
   3. **签名证书**：在「钥匙串访问」里删除代码签名证书**及其私钥**（Xcode 创建的 Apple Development 证书与自签名证书都在登录钥匙串里）。
   4. **iLok / PACE**：退出 iLok License Manager 与 PACE 登录；万一把账号口令存进过 wraptool 的钥匙串，用 `wraptool remove-pswd --account <PACE 账号>` 清掉。
-  5. **shell 历史**：签名命令里的 `--account` / `--wcguid` / `--customer-number` 是明文，zsh 会把它们写进 `~/.zsh_history` 与 `~/.zsh_sessions/`，删掉这两处（`rm -f ~/.zsh_history; rm -rf ~/.zsh_sessions`）。也可以签名前先执行 `setopt HIST_IGNORE_SPACE`，再在签名命令前加一个空格，让它不进历史。
+  5. **shell 历史**：签名命令里的 `--account` / `--wcguid` 是明文，zsh 会把它们写进 `~/.zsh_history` 与 `~/.zsh_sessions/`，删掉这两处（`rm -f ~/.zsh_history; rm -rf ~/.zsh_sessions`）。也可以签名前先执行 `setopt HIST_IGNORE_SPACE`，再在签名命令前加一个空格，让它不进历史。
 
 ### 7.3 每次发版
 
@@ -339,10 +339,7 @@ git tag v1.5.0 $sha && git push origin v1.5.0
      --signid "<Keychain 身份名>" --wcguid "<wcguid>"
    ```
 
-   参数各有备选（每组只能选一种，脚本预检会拦下混用）：
-   - **签名身份**（Windows）：`-CertThumbprint` 换成 `-KeyFile "$env:USERPROFILE\.synchain-signing\synchain-aax-codesign.pfx" -LegacySha1Digest`，签名时交互读 pfx 口令。`-KeyFile` 必须带 `-LegacySha1Digest`，原因见下面「摘要算法」一段。
-   - **发布者**：`-WcGuid` 换成 `-CustomerNumber <customer number> -CustomerName <公司名>`（`-ProductName` 默认 `Synchain Bridge`）；macOS 为 `--customer-number` / `--customer-name` / `--product-name`。
-   - **账号**：不给 `-Account` / `--account` 时 wraptool 用 iLok License Manager 的默认账号；账号口令没按 §7.1 第 5 步存进 wraptool 钥匙串时，加 `-Account <PACE 账号> -PromptAccountPassword`（macOS 为 `--account` + `--prompt-account-password`），口令经 `--pswd-no-save` 传、不保存。
+   **账号**：不给 `-Account` / `--account` 时 wraptool 用 iLok License Manager 的默认账号；账号口令没按 §7.1 第 5 步存进 wraptool 钥匙串时，加 `-Account <PACE 账号> -PromptAccountPassword`（macOS 为 `--account` + `--prompt-account-password`），口令经 `--pswd-no-save` 传、不保存。
 
    **Windows 上 wraptool 签的是内层 DLL**：`.aaxplugin` 是个目录，Windows 版 wraptool 的 `--in` 只收文件（给目录会报 "A file must be specified ..."）。脚本先把整个 bundle 复制到临时工作目录的 `out\`，只对其中的 `Contents\x64\Synchain Bridge.aaxplugin`（主体 DLL）原地签名；后检要求 bundle 里除这个 DLL 之外的文件与输入件逐字节相同，也没有多出文件。
 
@@ -352,15 +349,15 @@ git tag v1.5.0 $sha && git push origin v1.5.0
    - 这种方式下 `--signid` 不参与签名，不给也能签，脚本照传；
    - 连签四次，结果都是 SHA256 文件摘要（`signtool verify /pa /v` 显示 "Hash of file (sha256)"）加 Sectigo 的 RFC 3161 时间戳（摘要 SHA256），`wraptool verify` 退出码都是 0。
 
-   后检从 DLL 的 PE 证书表解出 PKCS#7，要求文件摘要与签名者摘要都是 SHA256、时间戳是 RFC 3161（摘要 SHA256，且与签名对得上）。`-LegacySha1Digest` 回退到 wraptool 的默认命令（不传 `--explicitsigningoptions`），后检相应改为要求 SHA1。`-KeyFile` 方式只能走回退：要 SHA256，就得把 pfx 路径和口令写进 `--explicitsigningoptions`（`/f <pfx> /p <口令>`）。wraptool 按空格切分这个值，含空格的值怎么切没有实测过；`--verbose` 还会把整条 signtool 命令行打印出来。脚本不这么做；`-KeyFile` 不带 `-LegacySha1Digest` 时，预检 0 直接拦下。要 SHA256，就把 pfx 导入「个人」证书库，改用 `-CertThumbprint`。
+   后检从 DLL 的 PE 证书表解出 PKCS#7，要求文件摘要与签名者摘要都是 SHA256、时间戳是 RFC 3161（摘要 SHA256，且与签名对得上）。`-LegacySha1Digest` 回退到 wraptool 的默认命令（不传 `--explicitsigningoptions`），后检相应改为要求 SHA1。
 
-   **口令**：`-CertThumbprint` 方式不读证书口令，wraptool 的命令行上也没有 `--keypassword`。`-KeyFile` 方式的 pfx 口令与 `-PromptAccountPassword` / `--prompt-account-password` 的账号口令交互读取，不进签名脚本的参数、脚本日志、transcript 与 shell 历史；但 wraptool 只接受命令行参数（6.0.1 的 help 里没有 stdin / 环境变量通道），签名的那几秒里它们会以 `--keypassword <明文>` / `--pswd-no-save <明文>` 出现在 wraptool 的进程命令行中：本机进程列表短暂可见，开着进程命令行审计（Security 4688 勾选了「包含命令行」、Sysmon EID 1、Defender for Endpoint 等 EDR）时还会被记录下来。这是 wraptool 本身的限制。只在可信的单用户机器上签名，签名期间不要让他人登录本机；事后发现开着这类审计，就当口令已泄露：pfx 口令泄露就重新生成证书，账号口令泄露就改 PACE 账号口令。
+   **口令**：Windows 签名不读证书口令，wraptool 的命令行上也没有 `--keypassword`。`-PromptAccountPassword` / `--prompt-account-password` 的账号口令交互读取，不进签名脚本的参数、脚本日志、transcript 与 shell 历史；但 wraptool 只接受命令行参数（6.0.1 的 help 里没有 stdin / 环境变量通道），签名的那几秒里它会以 `--pswd-no-save <明文>` 出现在 wraptool 的进程命令行中：本机进程列表短暂可见，开着进程命令行审计（Security 4688 勾选了「包含命令行」、Sysmon EID 1、Defender for Endpoint 等 EDR）时还会被记录下来。这是 wraptool 本身的限制。只在可信的单用户机器上签名，签名期间不要让他人登录本机；事后发现开着这类审计，就当口令已泄露，改 PACE 账号口令。
 
    `<run-id>` 就是第 2 步查到并下载过的那个 release run（需要 `gh` 已登录；借用的 Mac 上按 §7.2 用短有效期的 `GH_TOKEN`）。给了它，签名脚本会做**来源核对**：该 run 属于本仓库（不是 fork）、是 `release.yml`（或 `ci.yml`）、结论为 success、事件为 push / workflow_dispatch（tag 触发的 release run 是 push）、`head_sha` 等于当前检出（即 tag 所指的提交），再用 `gh run download` 重新取回它的 `aax-unsigned-*` artifact，同名 zip 必须与输入件字节相同 —— 由此确认被盖上签名的字节确实出自这次 tag 的 CI 构建。`.sha256` 只防下载损坏（它与 zip 是同一份下载，防不了替换）。不给 `-SourceRunId` / `--source-run-id` 时这一项只记 WARN、不拦截；只在没有 run 可核对时这样用（§7.4 的本机重建件）。
 
-   脚本依次做：预检（参数组合、`.sha256` 完整性、版本与检出一致、来源核对、签名身份可用（Windows `-CertThumbprint` 的证书在「个人」证书库里、带私钥、未过期、用途含代码签名；`-KeyFile` 在仓库外；macOS 要求钥匙串里与 `--signid` 同名的代码签名身份恰好 1 个）、补齐 `PACE_FUSION_HOME`、wraptool 存在且 `wraptool help` 列出本次要用的 flag、Windows 找到 signtool、输入件确实未签名且 `wraptool verify` 必须失败（Windows 对内层 DLL 执行，要求输出 NOT signed；macOS 对 bundle 执行，要求输出 NOT signed，或在输入只有链接器 ad-hoc 签名、没有封存资源时报 `PlatformResourcesNotFound` / `-67056`））→ 交互读入口令（只在 `-KeyFile` / `-PromptAccountPassword` 时）→ `wraptool sign` → 后检（`wraptool verify`；Windows 核对 bundle 只有内层 DLL 变了、Authenticode 签名者指纹等于 `-CertThumbprint` / pfx 指纹、摘要算法与时间戳形态符合上一段、默认要求带时间戳，macOS 跑 `codesign --verify --deep --strict` 并核对 `Authority=` 等于 `--signid`、不是 ad-hoc）→ 调用打包脚本的 Signed 模式 → 把产出的 zip 解压回读再验一轮 → 打印第 5 步的上传命令（不自动执行）。产物在 `dist/aax-signed/`（`-OutDir` / `--out-dir` 可改）：`SynchainBridge-AAX-v<X.Y.Z>-win64.zip`（macOS 为 `-macos-arm64.zip`）与同名 `.sha256`。
+   脚本依次做：预检（参数组合、`.sha256` 完整性、版本与检出一致、来源核对、签名身份可用（Windows `-CertThumbprint` 的证书在「个人」证书库里、带私钥、未过期、用途含代码签名；macOS 要求钥匙串里与 `--signid` 同名的代码签名身份恰好 1 个）、补齐 `PACE_FUSION_HOME`、wraptool 存在且 `wraptool help` 列出本次要用的 flag、Windows 找到 signtool、输入件确实未签名且 `wraptool verify` 必须失败（Windows 对内层 DLL 执行，要求输出 NOT signed；macOS 对 bundle 执行，要求输出 NOT signed，或在输入只有链接器 ad-hoc 签名、没有封存资源时报 `PlatformResourcesNotFound` / `-67056`））→ 交互读入口令（只在 `-PromptAccountPassword` / `--prompt-account-password` 时）→ `wraptool sign` → 后检（`wraptool verify`；Windows 核对 bundle 只有内层 DLL 变了、Authenticode 签名者指纹等于 `-CertThumbprint`、摘要算法与时间戳形态符合上一段、默认要求带时间戳，macOS 跑 `codesign --verify --deep --strict` 并核对 `Authority=` 等于 `--signid`、不是 ad-hoc）→ 调用打包脚本的 Signed 模式 → 把产出的 zip 解压回读再验一轮 → 打印第 5 步的上传命令（不自动执行）。产物在 `dist/aax-signed/`（`-OutDir` / `--out-dir` 可改）：`SynchainBridge-AAX-v<X.Y.Z>-win64.zip`（macOS 为 `-macos-arm64.zip`）与同名 `.sha256`。
 
-   其他开关：`-DryRun` / `--dry-run` 只跑预检并打印打码后的签名计划（不读口令、不调用 `wraptool sign`、不产出文件）；`-WraptoolPath` / `--wraptool` 显式指定 wraptool；Windows 的 `-SignToolPath` 显式指定 signtool，`-LegacySha1Digest` 回退到 SHA1 文件摘要（见上面「摘要算法」）；`-ExtraWraptoolArgs` / `--extra-arg`（可重复）原样透传给 `wraptool sign`，例如 `--timestampretry 120`（含 `password` / `pswd` 的项与脚本自管的 flag 会被拒收，长短写法都算；Windows 上 `--signtool` / `--explicitsigningoptions` / `--extrasigningoptions` 也归脚本管）。`-ExtraWraptoolArgs` 是数组：只能在 pwsh 会话里用 `&` 调用时传（`-ExtraWraptoolArgs '--timestampretry','120'`），经 `pwsh scripts/sign-aax.ps1 ...` 传会错位（见 §7.4 排障表）。`--explicitsigningoptions` 方式下 wraptool 的 `--timestampretry` 是否还生效没有实测过（TO-VALIDATE）。Windows 确认接受无时间戳的签名时加 `-AllowNoTimestamp`（见 §7.4）。
+   其他开关：`-DryRun` / `--dry-run` 只跑预检并打印打码后的签名计划（不读口令、不调用 `wraptool sign`、不产出文件）；`-WraptoolPath` / `--wraptool` 显式指定 wraptool；Windows 的 `-SignToolPath` 显式指定 signtool，`-LegacySha1Digest` 回退到 SHA1 文件摘要（见上面「摘要算法」）；`-ExtraWraptoolArgs` / `--extra-arg`（可重复）原样透传给 `wraptool sign`，例如 `--timestampretry 120`（含 `password` / `pswd` 的项与脚本自管的 flag 会被拒收，长短写法都算；Windows 上 `--signtool` / `--explicitsigningoptions` / `--extrasigningoptions` 也归脚本管）。`-ExtraWraptoolArgs` 是数组：只能在 pwsh 会话里用 `&` 调用时传（`-ExtraWraptoolArgs '--timestampretry','120'`），经 `pwsh scripts/sign-aax.ps1 ...` 传会报错（见 §7.4 排障表）。`--explicitsigningoptions` 方式下 wraptool 的 `--timestampretry` 是否还生效没有实测过（TO-VALIDATE）。Windows 确认接受无时间戳的签名时加 `-AllowNoTimestamp`（见 §7.4）。
 
 5. **上传到 draft**（签名脚本只打印这条命令，不自动执行）：
 
@@ -388,6 +385,6 @@ git tag v1.5.0 $sha && git push origin v1.5.0
 |---|---|---|
 | `BinaryDsigException::CodesignToolError ... Can't sign with the certificate identified by the thumbprint <指纹>` | 看着像证书有问题，其实证书没问题（signtool 直接 `/sha1 <指纹>` 能签）：不给 `--signtool` 时，wraptool 在它自己的「默认位置」找不到 Windows SDK 10.0.19041 的 `signtool.exe` | `sign-aax.ps1` 每次都经 `--signtool` 显式传 signtool，正常不会再遇到。手动跑 wraptool 时加 `--signtool "<signtool.exe 的完整路径>"`；脚本找不到 signtool 时（预检 5d FAIL）装 Windows SDK 的「Windows SDK Signing Tools for Desktop Apps」组件，或用 `-SignToolPath` 指定 |
 | `AuthorizationException::CouldNotFindSignerCredentials ... use the iLok License Manager to perform a Synchronize operation on your iLok` | iLok 上还没有同步下来签名证书 | 在 iLok License Manager 里对这个 iLok USB 做一次 Synchronize。完成后 iLok 详情里会出现 "Digital Signing Certified Expires ..."，再从同一个 `-UNSIGNED.zip` 重跑 |
-| 用 `pwsh scripts/sign-aax.ps1 ... -ExtraWraptoolArgs '--timestampretry','120'` 调用时报「-CertThumbprint 与 -KeyFile 互斥」一类的参数错误，实际并没有同时给这两个参数 | `pwsh <脚本>` 等同 `pwsh -File`：命令行上的数组参数不会被解析成数组，后面的参数随之错位 | 在 pwsh 7.3+ 会话里用 `& ./scripts/sign-aax.ps1 ...` 调用（§7.3 第 4 步的写法）。signtool 路径直接用 `-SignToolPath`，不要经 `-ExtraWraptoolArgs` 传（`--signtool` 归脚本管，会被拒收） |
+| 用 `pwsh scripts/sign-aax.ps1 ... -ExtraWraptoolArgs '--timestampretry','120'` 调用时报「找不到接受自变量 '120' 的位置参数」（英文为 "A positional parameter cannot be found that accepts argument '120'"） | `pwsh <脚本>` 等同 `pwsh -File`：命令行上的数组参数不会被解析成数组，后面的值多了出来 | 在 pwsh 7.3+ 会话里用 `& ./scripts/sign-aax.ps1 ...` 调用（§7.3 第 4 步的写法）。signtool 路径直接用 `-SignToolPath`，不要经 `-ExtraWraptoolArgs` 传（`--signtool` 归脚本管，会被拒收） |
 - **正式发布之后也能补传 AAX**：同样用第 5 步的 `gh release upload`，并在 Release notes 里注明补发。
 - **artifact 30 天后过期**：只能在第 3 步的 tag 检出里本机重新构建（[build-windows.md](build-windows.md) / [build-macos.md](build-macos.md)），用 §4 的 AAX 打包命令以 Unsigned 模式（`-Version <X.Y.Z>`，源码链接默认指向 `v<X.Y.Z>`）重新打出 `-UNSIGNED.zip`，再从第 4 步继续 —— 这时没有 CI run 可核对，签名命令不带 `-SourceRunId` / `--source-run-id`（来源核对记 WARN）。本机工具链与 CI 不同，须在 Release notes 里注明。**不要用 Re-run 重跑这次 tag 的 release run 来续 artifact**：GitHub 只允许在原 run 发起后 30 天内重跑（与 artifact 保留期一样长，过期时已经不能重跑）；而且重跑任何构建 job 都会连带重跑依赖它的 `publish`。`softprops/action-gh-release`（v2.6.2）找到同 tag 的现有 Release 时走更新路径：不会把已发布的 Release 改回 draft，但 `overwrite_files` 默认为 true，会删掉并重传四个同名 VST3 / AU 资产 —— 重新构建出的 zip 字节通常不同，用户手里文件的 sha256 就对不上了。
