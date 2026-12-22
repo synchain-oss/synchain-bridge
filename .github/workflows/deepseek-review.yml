@@ -85,7 +85,6 @@ jobs:
 
         ## 审查前先读(这些是本仓库的冻结契约,不是建议)
         - BRIDGE_CONTRACT.md                  协议真源(二进制 PCM 帧格式、JSON 文本帧类型/字段、默认端口、协议版本治理)
-        - docs/constitution/ADR.md            宪法原文只读副本(含 v1/v1.1 修订段)
         - docs/web-client.md                  Web 客户端耦合点与跨仓治理
         - CLAUDE.md                           协作规范与本地 gates
 
