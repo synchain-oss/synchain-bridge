@@ -84,6 +84,7 @@ jobs:
         env:
           REF_NAME: ${{ github.ref_name }}
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false   # git 非零退出由下面的 $LASTEXITCODE 判断处理,保证报错文案能打出来
           $tag = $env:REF_NAME
           if ($tag -cmatch '-test$') {
             Write-Host "::warning::test tag '$tag' bypasses the prod check (draft-only smoke test)"
