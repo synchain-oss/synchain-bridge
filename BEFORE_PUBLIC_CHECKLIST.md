@@ -43,7 +43,7 @@
 | `actions/cache` | `0057852bfaa89a56745cba8c7296529d2fc39830` | v4.3.0 | ci / release |
 | `actions/upload-artifact` | `ea165f8d65b6e75b540449e92b4886f43607fa02` | v4.6.2 | ci（5 处） |
 | `actions/github-script` | `f28e40c7f34bde8b3046d885e986cb6290c5673b` | v7.1.0 | contract-guard |
-| `anthropics/claude-code-action` | `5eb090f3c3afd701a0672cd32981197ca27688f6` | v1.0.253 | review-dispatch |
+| `anthropics/claude-code-action` | `bbf0250c9672175517039bce8e01e0ec1dfc7b23` | v1.0.298 | review-dispatch |
 | `anthropics/claude-code-action` | `239e3a730883eeb5c53db12b0fc9573b3024b126` | v1.0.191 | deepseek-review |
 | `qodo-ai/pr-agent` | `8e4d32e5497defd43c023a404f73560c62728961` | v0.39.0 | pr-agent |
 | `softprops/action-gh-release` | `3bb12739c298aeb8a4eeaf626c5b8d85266b0e65` | v2.6.2 | release |
@@ -74,6 +74,10 @@
 > 2026-12-21 补记（五）：Claude 评审改用 Opus 5.6。`review-dispatch` 的 `anthropics/claude-code-action` 由 `9ca9355b…`（main 上的提交，
 > Claude Code 2.1.280）改钉到 `5eb090f3c3afd701a0672cd32981197ca27688f6`（注释 `# v1.0.253`，Claude Code 2.1.303，与中央 v1.3.4 所用的相同），
 > 上表已改；`9ca9355b…` 不再被本仓引用。`claude-review` 由调用方传 `model`，中央引用的 SHA 不变。
+>
+> 2026-12-22 补记（六）：`review-dispatch` 的 `anthropics/claude-code-action` 由 `5eb090f3…`（`# v1.0.253`）升到
+> `bbf0250c9672175517039bce8e01e0ec1dfc7b23`（注释 `# v1.0.298`，Claude Code 2.1.345，安全修复），上表已改；`5eb090f3…` 不再被本仓直接引用。
+> 中央引用的 SHA 不变。
 
 口径说明：
 
