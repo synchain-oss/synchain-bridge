@@ -14,7 +14,7 @@ workflow 分四个 job：版本门禁独立前置，两个平台并行构建，�
 
 | job | runner | 动作 | 失败即 job fail？ |
 |---|---|---|---|
-| `gate` | ubuntu-latest | 校验 tag 与 `CMakeLists.txt` 的 VERSION 一致，把版本号导出给下游两个构建 job | 是（冒烟 tag `*-test` 除外，恒产 draft） |
+| `gate` | ubuntu-latest | 校验 tag 与 `CMakeLists.txt` 的 VERSION 一致、tag 的提交在 `prod` 上，把版本号导出给下游两个构建 job | 是（冒烟 tag `*-test` 除外，恒产 draft） |
 | `release` | windows-2022 | clone JUCE（`actions/cache` 命中即跳过）→ WebView2 → CMake（vcpkg 按 `vcpkg.json` 装 ixwebsocket，二进制缓存走 `actions/cache`，随后断言版本 == manifest）→ 构建（/W4 零警告；同一次构建产出 VST3 与 AAX）→ pluginval → `scripts/package.ps1` → 上传 `dist-win64` → `scripts/package-aax.ps1 -Mode Unsigned` → 上传 `aax-unsigned-win64`（不进 publish） | 是（含 AAX 打包，见 §6.1） |
 | `release-macos` | macos-15 | clone JUCE + 预取钉死的 ixwebsocket 源码（均 `actions/cache`，与 `ci.yml` 同 key）→ Ninja → 构建（clang 零警告；同一次构建产出 VST3 / AU / AAX）→ pluginval 验 VST3 + auval 验 AU → `scripts/package-macos.sh` → 上传 `dist-macos-arm64` → `scripts/package-aax-macos.sh --mode unsigned` → 上传 `aax-unsigned-macos-arm64`（不进 publish） | 是（含 AAX 打包，见 §6.1） |
 | `publish` | ubuntu-latest | 下载全部 artifact → 只从 `dist-win64` / `dist-macos-arm64` 取件 → `sha256sum -c` 跨 job 复验 → 四资产精确名白名单 → 创建 **draft** GitHub Release（挂两平台 VST3 / AU 的 zip + `.sha256`；`aax-unsigned-*` 虽被一并下载，但不在取件目录与白名单内，绝不上 Release）。tag 带 `-<后缀>`（含冒烟 tag）时 draft 标为 prerelease、`make_latest: false` | 是 |
@@ -166,11 +166,13 @@ git push -u origin prod
 
 建好后给 `prod` 配分支保护：必须经 PR 合并、禁止 force push 与删除，required check **只设 `branch-gate`**。不要照搬 `dev` 的 required check 列表：`compliance` / `clang-format` / `build-and-validate` / `build-and-validate-macos` 不在 `prod` 的 PR 上跑，设成 required 会让 PR 一直 pending。
 
-触发后：`gate` 校验版本 → `release` / `release-macos` 并行构建、验证、打包 → `publish` 复验哈希并建 **draft** Release。draft 的正文是自动生成的 PR 列表，按 [release-notes-template.md](release-notes-template.md) 换成双语正文后再把草稿转正式；本版要发 AAX 时，转正式之前先按 §7.3 签名并把 AAX 传上 draft。tag 带 `-<后缀>` 时 draft 已标为 prerelease、不会成为 Latest。
+触发后：`gate` 校验版本与 `prod` 归属 → `release` / `release-macos` 并行构建、验证、打包 → `publish` 复验哈希并建 **draft** Release。draft 的正文是自动生成的 PR 列表，按 [release-notes-template.md](release-notes-template.md) 换成双语正文后再把草稿转正式；本版要发 AAX 时，转正式之前先按 §7.3 签名并把 AAX 传上 draft。tag 带 `-<后缀>` 时 draft 已标为 prerelease、不会成为 Latest。
+
+`gate` 会检查 tag 的提交在 `origin/prod` 的历史里，不在、或找不到 `origin/prod` 就红，两个平台都不会开始构建。除 `*-test` 冒烟 tag 外都要过这道检查，带其他后缀的预发布 tag（如 `-rc.1`）也一样。局限：tag 触发时跑的是**被打 tag 那个提交里**的 `release.yml`，打在没有这道检查的旧提交上时它不会生效，所以仍要按第 4 步在 `prod` 的合并提交上打 tag。
 
 ### 5.1 冒烟 tag（`v0.0.0-test`）：首次改动发版链路后必须实跑
 
-`gate` 对 `*-test` 结尾的 tag 跳过严格版本相等，产物恒为 draft，并因为带后缀被标为 prerelease。冒烟 tag 可以打在任何分支上（不要求在 `prod` 上），通常打在要验证的那条分支的最新提交上。改过 `release.yml` / 打包脚本 / `CMakeLists.txt` 的平台相关部分之后，先打一个冒烟 tag 端到端验证四段链路（`gate` → `release` ∥ `release-macos` → `publish`），确认 **draft Release 真被建出来、两个平台的 zip 与 `.sha256` 都挂上了**，再打真实版本 tag。
+`gate` 对 `*-test` 结尾的 tag 跳过严格版本相等与 `prod` 归属检查，产物恒为 draft，并因为带后缀被标为 prerelease。冒烟 tag 可以打在任何分支上（不要求在 `prod` 上），通常打在要验证的那条分支的最新提交上。改过 `release.yml` / 打包脚本 / `CMakeLists.txt` 的平台相关部分之后，先打一个冒烟 tag 端到端验证四段链路（`gate` → `release` ∥ `release-macos` → `publish`），确认 **draft Release 真被建出来、两个平台的 zip 与 `.sha256` 都挂上了**，再打真实版本 tag。
 
 AAX 另确认两点：这次 run 里有 `aax-unsigned-win64` 与 `aax-unsigned-macos-arm64` 两个 artifact（各含一个 `-UNSIGNED.zip` + `.sha256`）；draft 上**仍然只有那四个** VST3 / AU 资产 —— 未签名 AAX 不会自动上 Release。手边有 PACE 工具时，可以顺手对这个测试 draft 彩排一遍 §7.3 的第 2–5 步（版本即 `0.0.0-test`）。
 

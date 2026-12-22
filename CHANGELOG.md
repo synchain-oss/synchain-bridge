@@ -11,6 +11,8 @@
 - **Claude 评审改用 Opus 5.6**:`claude-review` 由调用方显式传 `model: claude-opus-5-6`,不再用中央默认值,workflow 名改为
   `Claude PR Review (Opus 5.6)`;`review-dispatch`(`/review`)用同一个模型,`claude-code-action` 从 main 上的提交
   (Claude Code 2.1.280)改钉 tag `v1.0.253`(Claude Code 2.1.303,与中央 workflow 相同)。触发面与检查名不变。
+- **发版门禁强制正式 tag 打在 `prod` 上**(#63):`release.yml` 的 `gate` 检查 tag 的提交在 `origin/prod` 的历史里,
+  不在或找不到 `origin/prod` 就失败,不再只靠人工核对;`*-test` 冒烟 tag 不受限。
 - **评审提示词去掉不存在的文件**(#66):`claude-review` / `deepseek-review` / `review-dispatch` 不再要求先读本仓没有的
   `docs/constitution/ADR.md`,评审评论里不会再固定多报一条「契约文档缺失」。
 
