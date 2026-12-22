@@ -66,4 +66,6 @@ PORT=9430 npm run mock
 - `pcm-frame.test.mjs` — golden-byte test for `pcm-frame.mjs` (`node:test` + `node:assert`, zero
   dependencies, no `npm install` needed): `npm test` or `node --test pcm-frame.test.mjs`. Also run
   by the `compliance` workflow.
+- `scale-select-focus.test.mjs` — checks that the collapsed scale dropdown keeps a `:focus-visible`
+  outline in `web/styles.css`. Also run by the `compliance` workflow.
 - `package.json` — `mock` / `serve` / `test` scripts; only runtime dependency is `ws`.

@@ -313,6 +313,11 @@ input::placeholder {
 #vst-root [data-scale]:hover {
   background-color: rgba(255, 255, 255, 0.5);
 }
+/* 收起态的键盘焦点：上面去掉了原生 outline，这里补一圈。放在 @supports 之外，原生回退路径也生效 */
+#vst-root [data-scale]:focus-visible {
+  outline: 2px solid rgba(108, 99, 150, 0.85);
+  outline-offset: 1px;
+}
 /* 展开列表回退（不支持 base-select 的引擎走原生弹窗：旧版 WebView2、尚不支持的 WKWebView）：样式管不到
    弹窗本身，只给选项底色/字色，Windows Chromium 会尊重这两项，让原生列表大致贴合淡紫配色。 */
 #vst-root [data-scale] option {
