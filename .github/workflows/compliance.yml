@@ -92,6 +92,9 @@ jobs:
         # (web-preview/reveal-first-frame.test.mjs;C++ 行为半边由 reveal_gate_selftest 钉)。
         # 零依赖,不 npm install;文件路径显式给出(与上一步同一口径,兼容 node 20/≥21)。
         run: node --test web-preview/reveal-first-frame.test.mjs
+      - name: Scale select focus style (node:test)
+        # 收起态「界面缩放」下拉去掉了原生 outline,必须另有 :focus-visible 描边。零依赖,不 npm install。
+        run: node --test web-preview/scale-select-focus.test.mjs
       - name: PCM frame wiring (VstBridgeServer.cpp must encode via PcmFrame.h)
         # 与本地 gate 3f 同构:上面的 golden selftest 钉不住「VstBridgeServer.cpp 真的经 PcmFrame.h 组帧」
         # (那要链 JUCE 才测得到),故用文本断言 —— 必须 #include "PcmFrame.h",且不得再出现抽取前两份
