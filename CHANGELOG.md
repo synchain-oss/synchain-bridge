@@ -43,6 +43,9 @@
   只为沿用分发名;Noto Sans SC 只裁字形、不改名)。拉丁字符集补上法文排版要用的 « » ‘ ’ “ ”、U+202F、U+00A0、– ° × −。
   `THIRD-PARTY-NOTICES.md`、`web/fonts/README.md`、`docs/webview-ui-pattern.md` 同步更新;`REUSE.toml` 的 OFL-1.1
   登记收窄到 `web/fonts/*.woff2`(同目录的 README 是本仓文档,改走本仓许可)。
+- **所有发布 zip 都附上 AGPL-3.0 全文**(#67):JUCE 按 AGPLv3 选项使用,以前的 zip 只带 GPLv3 与 OFL 的全文。现在四个
+  打包脚本都把 `LICENSES/AGPL-3.0-or-later.txt` 复制进 zip 的 `LICENSES/`,源文件缺失或 zip 里没有它就打包失败;CI 对两个
+  AAX zip 的文件清单断言、`THIRD-PARTY-NOTICES.md`、`docs/release.md` 与构建文档同步更新。
 
 ### 内部工程(无契约变更)
 

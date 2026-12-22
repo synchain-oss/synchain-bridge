@@ -5,7 +5,8 @@
 #   3. 生成 .sha256 独立资产 + dist/package-summary.md(version/zipFileName/sizeBytes/sha256/releaseDate;
 #      按段追加 + 同名 zipFileName 段去重,与 package-macos.sh 同口径)
 #   4. 生成 INSTALL.txt(安装路径 + SmartScreen 说明 + 精确到 tag 的源码声明)
-#   5. 许可证与声明文件入 zip 根目录(LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt;
+#   5. 许可证与声明文件入 zip 根目录(LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt /
+#      LICENSES/AGPL-3.0-or-later.txt;
 #      U2 = 不附 LICENSE-EXCEPTION.md,依赖 GPLv3 系统库例外默认解释)
 #   6. 打包后断言:zip 内存在 bundle 的 Contents/ 层级 + 每个合规文件;缺一即 throw
 # 绝不在 workflow 里内联 7z 通配 —— 打包逻辑只在此处。
@@ -47,6 +48,7 @@ $summaryPath = Join-Path $OutDir 'package-summary.md'
 $licenseSrc = Join-Path $RepoRoot 'LICENSE'                       # GPLv3 全文 → zip 内 LICENSE.txt
 $noticesSrc = Join-Path $RepoRoot 'THIRD-PARTY-NOTICES.md'
 $oflSrc     = Join-Path $RepoRoot 'LICENSES\OFL-1.1.txt'          # 字体子集嵌进二进制,OFL 全文须随分发
+$agplSrc    = Join-Path $RepoRoot 'LICENSES\AGPL-3.0-or-later.txt' # JUCE 取 AGPLv3 选项,AGPL 全文须随分发
 
 if ($DryRun) {
     Write-Host "[DryRun] RepoRoot : $RepoRoot"
@@ -55,7 +57,7 @@ if ($DryRun) {
     Write-Host "[DryRun] OutDir   : $OutDir"
     Write-Host "[DryRun] zip      : $zipPath"
     Write-Host "[DryRun] sha256   : $shaPath"
-    foreach ($f in @($licenseSrc, $noticesSrc, $oflSrc)) {
+    foreach ($f in @($licenseSrc, $noticesSrc, $oflSrc, $agplSrc)) {
         if (-not (Test-Path -LiteralPath $f)) { throw "compliance source missing: $f" }
         Write-Host "[DryRun] compliance ok : $f"
     }
@@ -114,6 +116,7 @@ Copy-Item -LiteralPath $licenseSrc -Destination (Join-Path $staging 'LICENSE.txt
 Copy-Item -LiteralPath $noticesSrc -Destination (Join-Path $staging 'THIRD-PARTY-NOTICES.md') -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $staging 'LICENSES') | Out-Null
 Copy-Item -LiteralPath $oflSrc -Destination (Join-Path $staging 'LICENSES\OFL-1.1.txt') -Force
+Copy-Item -LiteralPath $agplSrc -Destination (Join-Path $staging 'LICENSES\AGPL-3.0-or-later.txt') -Force
 Set-Content -LiteralPath (Join-Path $staging 'INSTALL.txt') -Value $installTxt -Encoding UTF8
 
 # 7) 压缩:用 .NET ZipFile(非 7z、非内联通配),staging 内容平铺到 zip 根目录,保住目录层级
@@ -128,7 +131,7 @@ try {
     if (-not ($names | Where-Object { $_ -like "$bundleName/Contents/*" })) {
         throw "zip assertion failed: no entries under '$bundleName/Contents/'"
     }
-    foreach ($r in @('LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'LICENSES/OFL-1.1.txt', 'INSTALL.txt')) {
+    foreach ($r in @('LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'LICENSES/OFL-1.1.txt', 'LICENSES/AGPL-3.0-or-later.txt', 'INSTALL.txt')) {
         if ($names -notcontains $r) { throw "zip assertion failed: missing '$r'" }
     }
 } finally {

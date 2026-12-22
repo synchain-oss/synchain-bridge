@@ -9,9 +9,10 @@
 #   2. 枚举 bundle 并断言恰好 1 个 .vst3 + 1 个 .component,名字精确,层级保住 Contents/
 #   3. 生成 .sha256 独立资产 + $OUT_DIR/package-summary.md(version/zipFileName/sizeBytes/sha256/releaseDate)
 #   4. 生成 INSTALL.txt(安装路径 + 不签名相关说明 + 精确到 tag 的源码声明)
-#   5. 许可证与声明文件入 zip 根目录(LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt;
+#   5. 许可证与声明文件入 zip 根目录(LICENSE.txt / THIRD-PARTY-NOTICES.md / LICENSES/OFL-1.1.txt /
+#      LICENSES/AGPL-3.0-or-later.txt;
 #      U2 = 不附 LICENSE-EXCEPTION.md,依赖 GPLv3 系统库例外默认解释)
-#   6. 打包后断言:zip 内 bundle 层级 + 四个合规文件 + Contents/MacOS/* 仍是可执行位;缺一即退出 1
+#   6. 打包后断言:zip 内 bundle 层级 + 五个合规文件 + Contents/MacOS/* 仍是可执行位;缺一即退出 1
 # mac 专属的两条:
 #   - arm64-only 断言(U13:v1 不出 universal,也不出 x86_64)
 #   - 一律用 ditto 拷贝与压缩:cp -r / zip -r 会丢符号链接与可执行位,
@@ -105,6 +106,7 @@ AU_NAME="Synchain Bridge.component"
 LICENSE_SRC="$REPO_ROOT/LICENSE"                  # GPLv3 全文 → zip 内 LICENSE.txt
 NOTICES_SRC="$REPO_ROOT/THIRD-PARTY-NOTICES.md"
 OFL_SRC="$REPO_ROOT/LICENSES/OFL-1.1.txt"         # 字体子集嵌进二进制,OFL 全文须随分发
+AGPL_SRC="$REPO_ROOT/LICENSES/AGPL-3.0-or-later.txt" # JUCE 取 AGPLv3 选项,AGPL 全文须随分发
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "[DryRun] RepoRoot : $REPO_ROOT"
@@ -113,7 +115,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "[DryRun] OutDir   : $OUT_DIR"
     echo "[DryRun] zip      : $ZIP_PATH"
     echo "[DryRun] sha256   : $SHA_PATH"
-    for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC"; do
+    for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC" "$AGPL_SRC"; do
         [ -f "$f" ] || die "compliance source missing: $f"
         echo "[DryRun] compliance ok : $f"
     done
@@ -121,7 +123,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC"; do
+for f in "$LICENSE_SRC" "$NOTICES_SRC" "$OFL_SRC" "$AGPL_SRC"; do
     [ -f "$f" ] || die "compliance source missing: $f"
 done
 [ -d "$BUILD_DIR" ] || die "build dir not found: $BUILD_DIR"
@@ -171,6 +173,7 @@ ditto "$AU_BUNDLE"   "$STAGING/$AU_NAME"
 cp "$LICENSE_SRC" "$STAGING/LICENSE.txt"
 cp "$NOTICES_SRC" "$STAGING/THIRD-PARTY-NOTICES.md"
 cp "$OFL_SRC"     "$STAGING/LICENSES/OFL-1.1.txt"
+cp "$AGPL_SRC"    "$STAGING/LICENSES/AGPL-3.0-or-later.txt"
 
 # 7) INSTALL.txt(硬要求 #4;含精确到 tag 的源码获取声明)
 cat > "$STAGING/INSTALL.txt" <<EOF
@@ -233,14 +236,14 @@ EOF
 rm -f "$ZIP_PATH"
 ditto -c -k --norsrc --noextattr "$STAGING" "$ZIP_PATH"
 
-# 9) 打包后断言(硬要求 #6):层级 + 四个合规文件 + 可执行位;缺一即退出 1。
+# 9) 打包后断言(硬要求 #6):层级 + 五个合规文件 + 可执行位;缺一即退出 1。
 #    前缀/全名比对用 awk 做字面匹配,避免 bundle 名里的 '.' 被当成正则通配。
 NAMES="$(unzip -Z1 "$ZIP_PATH")"
 for b in "$VST3_NAME" "$AU_NAME"; do
     printf '%s\n' "$NAMES" | awk -v p="$b/Contents/" 'index($0, p) == 1 { hit = 1 } END { exit !hit }' \
         || die "zip assertion failed: no entries under '$b/Contents/'"
 done
-for r in 'LICENSE.txt' 'THIRD-PARTY-NOTICES.md' 'LICENSES/OFL-1.1.txt' 'INSTALL.txt'; do
+for r in 'LICENSE.txt' 'THIRD-PARTY-NOTICES.md' 'LICENSES/OFL-1.1.txt' 'LICENSES/AGPL-3.0-or-later.txt' 'INSTALL.txt'; do
     printf '%s\n' "$NAMES" | awk -v f="$r" '$0 == f { hit = 1 } END { exit !hit }' \
         || die "zip assertion failed: missing '$r'"
 done

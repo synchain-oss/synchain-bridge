@@ -179,8 +179,8 @@ pwsh scripts/package-aax.ps1 -Mode Unsigned -BuildDir build
   不要手工对未签名 bundle 跑（会被拒收）。
 - 版本不传时读 `CMakeLists.txt`；`-Version` 与 `-PrereleaseTag` 互斥，显式传空串直接失败。构建目录里有多个已构建的
   bundle（例如 Debug 与 Release 都构建过）时，用 `-BundlePath <.aaxplugin 目录>` 指定。
-- zip 里是 bundle、`INSTALL-AAX.txt`（中文安装说明，含 Pro Tools 插件目录的安装命令、商标与许可证说明）与三份合规文件
-  （`LICENSE.txt` / `THIRD-PARTY-NOTICES.md` / `LICENSES/OFL-1.1.txt`）。脚本不调用任何签名工具、不碰凭据。
+- zip 里是 bundle、`INSTALL-AAX.txt`（中文安装说明，含 Pro Tools 插件目录的安装命令、商标与许可证说明）与四份合规文件
+  （`LICENSE.txt` / `THIRD-PARTY-NOTICES.md` / `LICENSES/OFL-1.1.txt` / `LICENSES/AGPL-3.0-or-later.txt`）。脚本不调用任何签名工具、不碰凭据。
 
 ### 安装（管理员）
 
