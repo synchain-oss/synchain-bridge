@@ -12,7 +12,7 @@
   THIRD-PARTY-NOTICES.md,经 scripts/assert-vcpkg-installed.ps1 与 ci.yml / release.yml 共用同一份逻辑)、
   字体 name 表 RFN 断言(gate 3b2,与 compliance.yml 同参)、字体缺字与字体检查自测(gate 3b3,与 compliance.yml 同参)、PCM 帧头组帧接线断言(gate 3f:
   src/VstBridgeServer.cpp 必须经 src/PcmFrame.h 组帧,与 compliance.yml 同构)与零依赖纯逻辑自测
-  (gate 5b:Origin 白名单 + PCM 帧头 golden + 遮挡闸 + 声道布局,与 compliance.yml 同源同用例)。
+  (gate 5b:Origin 白名单 + PCM 帧头 golden + 遮挡闸 + 声道布局 + 离线电平,与 compliance.yml 同源同用例)。
   处理器接线断言(gate 3i:scripts/processor-wiring.test.mjs,与 compliance.yml 跑同一个文件)、
   签名材料 / Avid 评估工具不入库(gate 3h:pfx/p12/pvk、DigiShell / AAX Validator、测试计划 PDF;只读、秒级,恒跑)。
   -IncludeAax 时另跑 AAX 三道 gate(selftest 之后、pluginval 之前):5c bundle 结构(PE x64 / desktop.ini / Plugin.ico)、
@@ -610,20 +610,22 @@ function Test-Build {
     return $ok
 }
 
-# ---- gate 5b:纯逻辑 selftest(origin allowlist + PCM 帧头 golden + SL-386 遮挡闸 + 声道布局)----
+# ---- gate 5b:纯逻辑 selftest(origin allowlist + PCM 帧头 golden + SL-386 遮挡闸 + 声道布局 + 离线电平)----
 # 零依赖自测可执行文件,由 Test-Configure 的 -DBRIDGE_BUILD_SELFTESTS=ON 产出;秒级,不依赖 DAW/GUI:
 #   origin_allowlist_selftest —— Origin 白名单的纯字符串逻辑(src/OriginAllowlist.h);
 #   pcm_frame_selftest        —— PCM 帧头 12 字节布局的 golden 字节(src/PcmFrame.h,契约 §二 第 1 条);
 #   reveal_gate_selftest      —— SL-386 开窗遮挡闸(src/WebViewRevealGate.h):只认首帧放行 /
 #                                navFinished 只记账 / settle 双条件(回绕安全)/ 3s 兜底 /
 #                                挪窗几何 / 占位渐变 golden;
-#   bus_layout_selftest       —— 声道布局接受规则(src/BusLayoutPolicy.h):AAX 只收 mono→mono / stereo→stereo。
+#   bus_layout_selftest       —— 声道布局接受规则(src/BusLayoutPolicy.h):AAX 只收 mono→mono / stereo→stereo;
+#   offline_meter_selftest    —— AAX 离线渲染的电平清零时机(src/OfflineMeterGate.h)与峰值保持复位(src/AudioMeter.cpp)。
 # 与 compliance workflow 同源同用例(那边用 g++ 直接编译同一份 tests/*.cpp)。
 $script:Selftests = @(
     [pscustomobject]@{ Exe = 'origin_allowlist_selftest'; Label = 'origin selftest (Origin 白名单纯函数断言)' },
     [pscustomobject]@{ Exe = 'pcm_frame_selftest';        Label = 'pcm frame selftest (PCM 帧头 golden 断言)' },
     [pscustomobject]@{ Exe = 'reveal_gate_selftest';      Label = 'reveal gate selftest (SL-386 遮挡闸纯逻辑断言)' },
-    [pscustomobject]@{ Exe = 'bus_layout_selftest';       Label = 'bus layout selftest (AAX / VST3 声道布局断言)' }
+    [pscustomobject]@{ Exe = 'bus_layout_selftest';       Label = 'bus layout selftest (AAX / VST3 声道布局断言)' },
+    [pscustomobject]@{ Exe = 'offline_meter_selftest';    Label = 'offline meter selftest (AAX 离线电平清零断言)' }
 )
 
 function Test-Selftest([string]$exeName, [string]$label) {

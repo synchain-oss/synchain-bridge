@@ -142,7 +142,7 @@ sudo xattr -dr com.apple.quarantine "/Library/Application Support/Avid/Audio/Plu
 ## Pro Tools (AAX) 已知限制
 
 - **只支持 mono / stereo 的 insert**(mono→mono、stereo→stereo)。没有 AudioSuite 版本,也没有 multi-mono 形态。
-- **离线渲染不推流。** Pro Tools 以快于实时的速度渲染时(离线 bounce、Track Commit、Freeze),音频原样直通,不计量、不向浏览器推送任何数据;渲染结束后实时推流恢复。只对 AAX 版生效,VST3 / AU 行为不变。
+- **离线渲染不推流。** Pro Tools 以快于实时的速度渲染时(离线 bounce、Track Commit、Freeze),音频原样直通,不计量、不推流;渲染开始时插件界面和浏览器里的电平表归到静音,渲染结束后实时推流恢复。只对 AAX 版生效,VST3 / AU 行为不变。
 - **Dynamic Plug-in Processing 可能暂停推流。** 没有音频送进插件时(例如轨道静音或无声),Pro Tools 可能停止调用插件,推流会暂停,直到音频重新流过。
 - **延迟读数口径。** JUCE 的 AAX 封装恒以 AAX 的最大块大小 1024 采样初始化插件,所以面板上的缓冲 / 延迟读数按 1024 采样计(48 kHz 约 21.3 ms),不是你硬件缓冲的大小。
 - **使用电脑自带声卡时,本机浏览器可能没有声音。** Pro Tools 使用电脑自带声卡时会独占该设备,同一台电脑上的浏览器可能无法播放声音。这不影响向房间推流,其他参与者照常能听到。需要在本机浏览器里监听时,建议改用独立声卡,或把浏览器的输出设成另一个设备。

@@ -72,6 +72,12 @@ jobs:
         run: |
           g++ -std=c++17 -I src -o /tmp/bus_layout_selftest tests/bus_layout_selftest.cpp
           /tmp/bus_layout_selftest
+      - name: Offline meter selftest
+        # AAX 离线渲染:刚进入时清一次电平、结束后恢复(#59)。OfflineMeterGate.h 与 AudioMeter 都只依赖标准库。
+        # 与本地 gate 5b 同源同用例。
+        run: |
+          g++ -std=c++17 -I src -o /tmp/offline_meter_selftest tests/offline_meter_selftest.cpp src/AudioMeter.cpp
+          /tmp/offline_meter_selftest
       - name: PCM frame selftest (web-preview mock, node:test)
         # JS 侧同布局实现 web-preview/pcm-frame.mjs 由 web-preview/pcm-frame.test.mjs 用与上一步
         # **同一组 golden 字节**钉死(node:test + node:assert,零依赖,不 npm install:测试只 import

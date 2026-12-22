@@ -54,3 +54,27 @@ test("toStemLayout 比具体布局,不按声道数判断", () => {
       "return buslayout::StemLayout::Other;",
   );
 });
+
+test("processBlock 刚进入 AAX 离线时清一次电平再返回,之后才是计量与推流", () => {
+  const block = body("SynchainBridgeAudioProcessor::processBlock(");
+  const gate =
+    "const auto mode = mOfflineMeterGate.next(wrapperType == wrapperType_AAX, isNonRealtime()); " +
+    "if (mode == BlockMode::EnterOffline) " +
+    "{ mMeter.resetHold(); mMeterFrameCounter = 0; publishMeter(MeterLevels{}); } " +
+    "if (mode != BlockMode::Live) return;";
+  const at = block.indexOf(gate);
+  assert.notEqual(at, -1, "processBlock 的离线分支与约定不符");
+  assert.ok(at < block.indexOf("mMeter.process("), "离线分支必须在计量之前");
+  assert.ok(at < block.indexOf("pushPcm("), "离线分支必须在推流之前");
+});
+
+test("publishMeter 同时更新界面读的原子量与网页端的 pushMeter", () => {
+  const publish = body("SynchainBridgeAudioProcessor::publishMeter(");
+  for (const needle of [
+    "mMeterLdb.store(levels.left,",
+    "mMeterRdb.store(levels.right,",
+    "mMeterPeak.store(levels.peak,",
+    "mBridgeServer.pushMeter(levels.left, levels.right, levels.peak);",
+  ])
+    assert.ok(publish.includes(needle), `publishMeter 缺少 ${needle}`);
+});

@@ -120,7 +120,7 @@ zip 里的 `INSTALL-AAX.txt` 是同一组命令。
 ### 已知口径（测试时不要误报为缺陷）
 
 - 只有 mono→mono / stereo→stereo 的 insert；没有 AudioSuite、没有 multi-mono。
-- 离线渲染（离线 bounce、Track Commit、Freeze）期间音频原样直通，不计量、不向网页推流，渲染结束后恢复；只对 AAX 版生效。
+- 离线渲染（离线 bounce、Track Commit、Freeze）期间音频原样直通，不计量、不向网页推流；开始时向插件界面和网页各发一次静音电平，渲染结束后恢复；只对 AAX 版生效。
 - Dynamic Plug-in Processing（DPP）开启时，没有音频送进插件（轨道静音或无声）可能让 Pro Tools 停止调用插件，推流随之暂停。
 - JUCE 的 AAX 封装恒以 1024 采样初始化插件，面板的缓冲延迟读数按 1024 计（48 kHz 约 21.3 ms），与硬件缓冲无关。
 - Pro Tools 使用电脑自带声卡时会独占该设备，同一台电脑上的浏览器可能无法播放声音。这不影响向房间推流，其他参与者照常能听到。需要在本机浏览器里监听时，建议改用独立声卡，或把浏览器的输出设成另一个设备。
@@ -142,7 +142,7 @@ zip 里的 `INSTALL-AAX.txt` 是同一组命令。
 | T07 | 推流 | 按步骤 4–6 操作，房间里出现音轨，协作者能听到 | — |
 | T08 | 同时开两个实例 | 第二个实例显示 9421（避让范围 9420–9429） | — |
 | T09 | 保存工程后重开 | 端口、主音量、缩放、语言等设置恢复 | — |
-| T10 | 离线 bounce | bounce 期间网页侧收不到帧；bounce 结束后实时推流恢复 | `host non-realtime on (wrapper=AAX)` → 结束后 `… off (wrapper=AAX)`（处理器侧 30 Hz 轮询，极短的切换可能漏记） |
+| T10 | 离线 bounce | 先让电平表有读数再开始 bounce：bounce 期间插件界面和网页的电平表都归到静音，不停在 bounce 前的读数（网页侧只在刚开始时收到一帧静音电平，之后收不到 PCM 和电平帧）；bounce 结束后实时推流与电平恢复 | `host non-realtime on (wrapper=AAX)` → 结束后 `… off (wrapper=AAX)`（处理器侧 30 Hz 轮询，极短的切换可能漏记） |
 | T11 | 对 Stream Master 写自动化再回放 | 插件滑块与网页音量都随自动化变化 | — |
 | T12 | 改 H/W 缓冲（64–1024）和采样率（44.1 / 48 / 96 kHz） | 面板读数更新、不崩溃、推流不断 | 先打开插件窗口再改：采样率变化时 `audio: sampleRate=… channels=… latencyMs=…`（这行由编辑器写，窗口关着时不会出现；缓冲读数恒按 1024 计） |
 | T13 | 移除实例 | 端口被释放（Windows：`netstat -ano \| findstr 9420`；macOS：`lsof -iTCP:9420`，都查不到），新实例重新拿到 9420 | — |

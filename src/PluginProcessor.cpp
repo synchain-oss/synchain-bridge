@@ -168,10 +168,19 @@ void SynchainBridgeAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer
         return; // standby: no metering, no send
 
     // [AAX] 离线渲染(PT offline bounce / Track Commit / Freeze，快于实时)：音频原样直通(本函数
-    // 从不写 buffer)，不计量、不推流 —— 快于实时灌 SPSC ring 只会把接收端实时播放冲成乱流、
+    // 从不写 buffer)，不计量、不推 PCM —— 快于实时灌 SPSC ring 只会把接收端实时播放冲成乱流、
     // 背压丢帧计数暴涨。isNonRealtime() = std::atomic<bool> load(§8 允许，见文件头 static_assert)。
     // 1.6.0 只对 AAX 生效：VST3/AU 的离线导出本轮未测，推广为全格式另开 issue(届时删掉前半个条件)。
-    if (wrapperType == wrapperType_AAX && isNonRealtime())
+    // 刚进入离线的那一块发布一次静音电平，否则插件界面与网页端的电平表会停在最后一帧(#59)；顺带清掉
+    // 峰值保持与节流计数，恢复后不带出渲染前的旧峰值。
+    const auto mode = mOfflineMeterGate.next(wrapperType == wrapperType_AAX, isNonRealtime());
+    if (mode == BlockMode::EnterOffline)
+    {
+        mMeter.resetHold();
+        mMeterFrameCounter = 0;
+        publishMeter(MeterLevels{});
+    }
+    if (mode != BlockMode::Live)
         return;
 
     // 防越界（Synchain issue 169）：宿主可能给出比 prepareToPlay 宣告更大的块（或在 prepare 前回调）。
@@ -202,16 +211,20 @@ void SynchainBridgeAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer
     if (++mMeterFrameCounter >= kMeterIntervalFrames)
     {
         mMeterFrameCounter = 0;
-        auto levels = mMeter.getLevels();
-        mMeterLdb.store(levels.left, std::memory_order_relaxed);
-        mMeterRdb.store(levels.right, std::memory_order_relaxed);
-        mMeterPeak.store(levels.peak, std::memory_order_relaxed);
-        mBridgeServer.pushMeter(levels.left, levels.right, levels.peak);
+        publishMeter(mMeter.getLevels());
     }
 
     // Frame header channels is always 2 (mono input is duplicated to the right channel above).
     mBridgeServer.pushPcm(workBuffer, numSamples, static_cast<int>(mCurrentSampleRate.load(std::memory_order_relaxed)),
                           2);
+}
+
+void SynchainBridgeAudioProcessor::publishMeter(const MeterLevels& levels) noexcept
+{
+    mMeterLdb.store(levels.left, std::memory_order_relaxed);
+    mMeterRdb.store(levels.right, std::memory_order_relaxed);
+    mMeterPeak.store(levels.peak, std::memory_order_relaxed);
+    mBridgeServer.pushMeter(levels.left, levels.right, levels.peak);
 }
 
 juce::AudioProcessorEditor* SynchainBridgeAudioProcessor::createEditor()

@@ -8,6 +8,7 @@
 #include <atomic>
 #include "AudioMeter.h"
 #include "BridgeApi.h"
+#include "OfflineMeterGate.h"
 #include "VstBridgeServer.h"
 
 namespace synchain
@@ -105,6 +106,9 @@ private:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout();
 
+    // 音频线程：把一组电平发布给插件界面（原子量）与网页端（pushMeter，无锁零分配）。
+    void publishMeter(const MeterLevels& levels) noexcept;
+
     AudioMeter mMeter;
     VstBridgeServer mBridgeServer;
     juce::AudioProcessorValueTreeState mApvts;
@@ -139,6 +143,8 @@ private:
 
     // Meter broadcast throttle
     int mMeterFrameCounter = 0;
+    // AAX 离线渲染的进入 / 结束判定。只在音频线程（processBlock）读写。
+    OfflineMeterGate mOfflineMeterGate;
     static constexpr int kMeterIntervalFrames = 4; // ~20 Hz at 256-sample blocks
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SynchainBridgeAudioProcessor)

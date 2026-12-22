@@ -361,6 +361,7 @@ target_sources(SynchainBridgeVST PRIVATE
   src/PluginProcessor.h
   src/PluginProcessor.cpp
   src/BusLayoutPolicy.h
+  src/OfflineMeterGate.h
   src/WebViewEditor.h
   src/WebViewEditor.cpp
   src/MonitorDpi.h
@@ -475,16 +476,18 @@ target_include_directories(SynchainBridgeVST PRIVATE "${CMAKE_CURRENT_BINARY_DIR
 #                               floor with wrap safety, 3s timeout, parked geometry, placeholder
 #                               gradient golden);
 #   bus_layout_selftest       — src/BusLayoutPolicy.h (AAX accepts mono→mono / stereo→stereo
-#                               only, VST3 / AU accept everything).
+#                               only, VST3 / AU accept everything);
+#   offline_meter_selftest    — src/OfflineMeterGate.h (AAX offline render: clear the meter
+#                               once on entry, resume afterwards) + src/AudioMeter.cpp.
 # Standard library only: no JUCE, no ixwebsocket, no link against the plugin target — so
 # they build and run in seconds. OFF by default; the local gate script (scripts/gates.ps1)
 # and both ci.yml build jobs configure with -DBRIDGE_BUILD_SELFTESTS=ON and run all of them, so
 # the /W4 and clang -Wall -Wextra -Wpedantic zero-warning gates cover the selftests too;
 # the compliance workflow compiles the same sources with plain g++ on ubuntu.
-option(BRIDGE_BUILD_SELFTESTS "Build pure-logic selftests (origin allowlist, PCM frame, reveal gate, bus layout)" OFF)
+option(BRIDGE_BUILD_SELFTESTS "Build pure-logic selftests (origin allowlist, PCM frame, reveal gate, bus layout, offline meter)" OFF)
 if(BRIDGE_BUILD_SELFTESTS)
   foreach(_selftest IN ITEMS origin_allowlist_selftest pcm_frame_selftest reveal_gate_selftest
-                            bus_layout_selftest)
+                            bus_layout_selftest offline_meter_selftest)
     add_executable(${_selftest} tests/${_selftest}.cpp)
     target_compile_features(${_selftest} PRIVATE cxx_std_17)
     target_include_directories(${_selftest} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -494,6 +497,8 @@ if(BRIDGE_BUILD_SELFTESTS)
       target_compile_options(${_selftest} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
   endforeach()
+  # The only selftest that needs a second translation unit (AudioMeter is standard library only).
+  target_sources(offline_meter_selftest PRIVATE src/AudioMeter.cpp)
 endif()
 
 # --- Platform-Specific ---
