@@ -2,8 +2,8 @@
 # 不设 workflow_dispatch:B08 验收要验证的正是 push: tags: ['v*'] 这个触发器本身,
 # 用 workflow_dispatch 替代实测会被判不合格(07 §B08)。tag 格式 vX.Y.Z(08 §3.4,去 vst- 前缀)。
 #
-# 四段式:gate(版本门禁)→ release / release-macos(两平台并行构建+打包)→ publish(建 draft Release)。
-# 版本门禁独立成 job 并前置:两个平台的构建都在门禁绿了之后才起,tag 打错时不浪费 windows/macOS 分钟数。
+# 四段式:gate(版本 + prod 归属门禁)→ release / release-macos(两平台并行构建+打包)→ publish(建 draft Release)。
+# 门禁独立成 job 并前置:两个平台的构建都在门禁绿了之后才起,tag 打错时不浪费 windows/macOS 分钟数。
 # release / release-macos 另各产出一个未签名 AAX artifact(aax-unsigned-*),它不进 publish:AAX 由维护者
 # 本机 PACE 签名后手工上传到 draft(docs/release.md §7),本 workflow 零 secret、不碰任何签名凭据。
 name: Release
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   # ============================================================================
-  # gate —— 版本一致性门禁(平台无关,放最便宜的 runner 上)
+  # gate —— 版本一致性 + 「正式 tag 必须在 prod 上」门禁(平台无关,放最便宜的 runner 上)
   # ============================================================================
   gate:
     name: gate
@@ -32,6 +32,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # 全历史 + 全部远端分支:下方 prod 归属检查要用 origin/prod
 
       # ---- 版本一致性门禁(06 §3.8 / 08 §5.2):tag 与 CMake VERSION 不一致时 job 必须 fail ----
       # 逻辑与拆 job 前逐字相同,只是多导出一个 outputs.version 给下游两个构建 job 用;
@@ -72,6 +74,33 @@ jobs:
             Write-Host "version gate OK: tag '$tag' == CMake VERSION '$cmake'"
           }
           "version=$want" | Out-File $env:GITHUB_OUTPUT -Append
+
+      # ---- 正式 tag 只能打在 prod 上(CLAUDE.md §9 / docs/release.md §5)----
+      # *-test 冒烟 tag 可以打在任何分支上,判定与上一步同一个 -cmatch。缺 origin/prod、git 自身报错都按失败处理。
+      # tag 触发时跑的是被打 tag 那个提交里的 workflow:打在没有这一步的旧提交上时,这道检查不会生效。
+      # 只查祖先关系:已晋升的 dev 提交也会放行,所以是否打在 prod 的合并提交上仍要人工确认。
+      - name: Verify release tag is on prod
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false   # git 非零退出由下面的 $LASTEXITCODE 判断处理,保证报错文案能打出来
+          $tag = $env:REF_NAME
+          if ($tag -cmatch '-test$') {
+            Write-Host "::warning::test tag '$tag' bypasses the prod check (draft-only smoke test)"
+            exit 0
+          }
+          git show-ref --verify --quiet refs/remotes/origin/prod
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "origin/prod not found; cannot verify that tag '$tag' is on prod"; exit 1
+          }
+          git merge-base --is-ancestor $env:GITHUB_SHA refs/remotes/origin/prod
+          $rc = $LASTEXITCODE
+          if ($rc -eq 1) {
+            Write-Error "tag '$tag' ($env:GITHUB_SHA) is not on prod; release tags must be cut on prod (docs/release.md section 5)"; exit 1
+          }
+          if ($rc -ne 0) { Write-Error "git merge-base failed (exit $rc) for tag '$tag'"; exit 1 }
+          Write-Host "prod gate OK: tag '$tag' ($env:GITHUB_SHA) is on origin/prod"
 
   # ============================================================================
   # release —— Windows x64(VST3;另出未签名 AAX artifact,不进 publish)
