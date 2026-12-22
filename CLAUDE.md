@@ -29,7 +29,7 @@
   - fork → **任意分支名**(不要用 `dev`/`stage`/`prod`/`feature/v1`/`feature/extraction`)→ PR 到 `dev`;
   - `branch-gate` 对到 `dev` 的 fork PR **不 exit 1**,只校验 head 分支名不在上述长期分支名集合(防同名伪装晋升),不强制 `feat/*` 命名;fork 开到 `prod` 的 PR 一律 exit 1(`prod` 只收本仓 `dev`);
   - fork PR 只跑无 secrets 的构建/测试(`build-and-validate` / `build-and-validate-macos` / `clang-format` / `branch-gate` / `compliance`);四个 review bot 因 `head.repo.full_name == base.repo.full_name` 条件一律不自动跑;
-  - `external` label 由**维护者手工添加**(fork PR 的 `GITHUB_TOKEN` 只读,workflow 内加不了标签,不要用 `pull_request_target` 绕);
+  - `source/external` label 由**维护者手工添加**(fork PR 的 `GITHUB_TOKEN` 只读,workflow 内加不了标签,不要用 `pull_request_target` 绕);
   - fork PR 唯一的 AI 审查通道 = 维护者评论 `/review` 显式触发(方案 D,`.github/workflows/review-dispatch.yml`)。
 - commit 规范:`type(scope): 中文描述`,全部 `git commit -s`(Signed-off-by)。
 
@@ -105,3 +105,14 @@ Bridge 特有:PCM 发送由后台发送线程经 SPSC ring 转投(移出音频�
 - tag 格式 `vX.Y.Z`(去掉 `vst-` 前缀);首个公开 tag = `v1.4.0`(U6,历史事实——实际打 tag 以 CMake 当前 VERSION 为准,gate 强制相等)。**正式 tag 只打在 `prod` 上**:`feature/*` → `dev`(PR)→ `prod`(PR,只收 `dev`)→ 在 `prod` 的合并提交上打 tag(`docs/release.md` §5),`release.yml` 的 `gate` 强制检查 tag 的提交在 `prod` 历史里(是否为合并提交仍需人工确认)。`*-test` 结尾的冒烟 tag 跳过严格版本相等与 `prod` 检查、产物恒为 draft,可以打在任何分支上,改过发版链路后先用它端到端实跑(`docs/release.md` §5.1)。
 - Release 资产两个平台各一个,均附同名 `.sha256`:`SynchainBridge-VST3-v<版本>-win64.zip`(VST3)与 `SynchainBridge-VST3-AU-v<版本>-macos-arm64.zip`(VST3 + AU,arm64-only,不签名不公证)。另有两个 AAX 资产 `SynchainBridge-AAX-v<版本>-win64.zip` 与 `SynchainBridge-AAX-v<版本>-macos-arm64.zip`,由维护者签名后**手工上传**到 draft Release(Windows x64 自 v1.6.0 起发布,macOS arm64 自 v1.6.2 起发布;macOS 件每次都要在借用的 Mac 上插 iLok 签名)。打包与签名的唯一真源 = `scripts/package.ps1` / `scripts/package-macos.sh` / `scripts/package-aax.ps1` / `scripts/package-aax-macos.sh` / `scripts/sign-aax.ps1` / `scripts/sign-aax-macos.sh`,绝不在 workflow 里内联打包命令。
 - R2 固定 key 覆盖上传是否保留由 08 文档决策;本仓不默认启用。
+
+## 10. 标签
+
+词表的唯一真源是 [.github/labels.json](./.github/labels.json),各标签的判据见[组织标签标准](https://github.com/synchain-oss/ci-workflows/blob/main/labels/README.md)。不要在 GitHub 上临时新建词表外的标签。
+
+- agent 开 issue:恰好一个 `type/` 加一个 `prio/`,不打 `status/needs-triage`(它只用于还没分拣的外来 issue)。
+- 评审里留到以后做的意见,开 issue 时另加 `source/review`。
+- PR 同样恰好一个 `type/` 加一个 `prio/`,有关联 issue 时沿用它的。
+- 只跟 AAX 有关的(含签名)加 `format/aax`。
+- `flag/frozen-contract` 只表示触及冻结契约(§5),不代表已批准,批准后也不摘;等维护者批准期间另加 `status/needs-decision`,批准后摘掉后者。`branch-gate` 不读标签,只认变更说明文档。
+- `docs/contract-changes/` 里的旧文档仍写 `status/frozen-contract`,那是改名前的历史记录,不改。

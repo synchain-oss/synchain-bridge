@@ -61,7 +61,7 @@ jobs:
                 exit 1 ;;
             esac
             echo "External (fork) PR from $HEAD_REPO:'$HEAD' -> '$BASE' — naming rule skipped."
-            echo "Maintainer: please add the 'external' label manually (fork PRs get a read-only token)."
+            echo "Maintainer: please add the 'source/external' label manually (fork PRs get a read-only token)."
             exit 0
           fi
 
@@ -213,7 +213,7 @@ jobs:
               doc=$(jq -r '.[] | select(.status == "added") | .filename' "$RUNNER_TEMP/files.json" \
                 | grep -E '^docs/contract-changes/[0-9]{8}-.+\.md$' || true)
               if [ -z "$doc" ]; then
-                echo "::error::本 PR 触碰了冻结契约面(contract-impact=$impact;strict 档 WebSocketProtocol.{h,cpp} / BridgeApi.h / PcmFrame.h 被触碰时 none 不免检):必须在同一个 PR 里新增 docs/contract-changes/<YYYYMMDD>-<slug>.md(模板见 docs/contract-changes/TEMPLATE.md),写清兼容性说明(变更说明是唯一凭据,本 workflow 不读标签)。"
+                echo "::error::本 PR 触碰了冻结契约面(contract-impact=$impact;strict 档 WebSocketProtocol.{h,cpp} / BridgeApi.h / PcmFrame.h 被触碰时 none 不免检):必须在同一个 PR 里新增 docs/contract-changes/<YYYYMMDD>-<slug>.md(模板见 docs/contract-changes/TEMPLATE.md),写清兼容性说明(变更说明是唯一凭据,本 workflow 不读标签)。另给 PR 打 flag/frozen-contract 标签(只表示触及冻结契约);等维护者批准期间另加 status/needs-decision。"
                 exit 1
               fi
               echo "frozen-contract guard: change doc present:"; printf '%s\n' "$doc" | sed 's/^/  /'

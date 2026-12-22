@@ -32,7 +32,7 @@ git rebase --signoff      # a range of commits
 - The default branch is `dev`; the release branch is `prod` (there is no `stage`). Each feature gets its own `feature/<name>` branch, taken from the latest `dev`. Several can exist side by side.
 - Promotion: `feat/*` → (sub-PR) `feature/*` → `dev` → `prod`. `prod` accepts PRs only from this repository's `dev` (enforced by `branch-gate`, for fork and bot PRs too), and release tags `vX.Y.Z` are cut only on `prod`.
 - **Internal contributors** work on `feat/<slug>`, taken from its `feature/<name>`, then open a PR back to that same branch. A change that belongs to no feature branch can go on a `feat/<slug>` taken from `dev`, with a PR straight to `dev`. Same-repo PRs to `dev` are only accepted from `feat/*` / `feature/*` (plus `dependabot/*`).
-- **External contributors** (J31/J41): fork the repo, use **any branch name** (do not use `dev`, `stage`, `prod`, `feature/v1`, or `feature/extraction`), and open a PR to `dev`. `branch-gate` does not reject fork PRs to `dev`; it only asserts the head branch is not one of those long-lived names. Fork PRs run the secret-free build/tests (after a maintainer approves the run); the AI review bots do not run automatically. A maintainer manually adds the `external` label.
+- **External contributors** (J31/J41): fork the repo, use **any branch name** (do not use `dev`, `stage`, `prod`, `feature/v1`, or `feature/extraction`), and open a PR to `dev`. `branch-gate` does not reject fork PRs to `dev`; it only asserts the head branch is not one of those long-lived names. Fork PRs run the secret-free build/tests (after a maintainer approves the run); the AI review bots do not run automatically. A maintainer manually adds the `source/external` label.
 
 ## 4. Commit convention
 
@@ -66,3 +66,11 @@ Run the same command list documented in `CLAUDE.md` §2 (single source of truth)
 ## 9. Release process (maintainers only)
 
 Releases go `feature/*` → `dev` (PR) → `prod` (PR, from `dev` only), and are cut by tagging `vX.Y.Z` on the `prod` merge commit (the version truth is `project(... VERSION)` in `CMakeLists.txt`). The `release.yml` workflow builds, runs pluginval, verifies the tag matches the CMake version, and produces the zip + sha256 draft release. See [`docs/release.md`](docs/release.md) for the full runbook. VST3 / AU are not signed. AAX files are signed by hand by the maintainer on a local machine with `scripts/sign-aax.ps1` / `scripts/sign-aax-macos.sh` (CI holds no signing credentials and only produces `-UNSIGNED` artifacts) and uploaded to the draft release afterwards — see [§7 of `docs/release.md`](docs/release.md#7-aaxpro-tools本机签名--手工上传).
+
+## 10. Labels
+
+The vocabulary is [`.github/labels.json`](.github/labels.json); the [organization label standard](https://github.com/synchain-oss/ci-workflows/blob/main/labels/README.md) says when to use each label. Do not create labels outside the vocabulary.
+
+- External contributors do not need to set labels; a maintainer does it during triage.
+- Maintainers and AI agents opening an issue or PR set exactly one `type/` and one `prio/` label, and do not add `status/needs-triage`. A review finding deferred to a later issue also gets `source/review`.
+- `flag/frozen-contract` only marks a change that touches the frozen contract; it does not mean the change is approved. While it waits for the maintainer's approval, add `status/needs-decision` too.
