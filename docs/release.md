@@ -1,6 +1,6 @@
 # 发布流程
 
-> 发布由 `push: tags: ['v*']` 触发 [.github/workflows/release.yml](../.github/workflows/release.yml)，全自动完成「版本一致性门禁 → 两平台构建 → pluginval / auval → 打包 zip/sha256 → 草稿 Release」。发版者要做的只有：**改版本号（`node scripts/bump-version.mjs X.Y.Z`）→ 晋升 `prod` → 在 `prod` 上打 tag → 按 [release-notes-template.md](release-notes-template.md) 写正文并发布**。
+> 发布由 `push: tags: ['v*']` 触发 [.github/workflows/release.yml](../.github/workflows/release.yml)，全自动完成「版本一致性与 `prod` 归属门禁 → 两平台构建 → pluginval / auval → 打包 zip/sha256 → 草稿 Release」。发版者要做的只有：**改版本号（`node scripts/bump-version.mjs X.Y.Z`）→ 晋升 `prod` → 在 `prod` 上打 tag → 按 [release-notes-template.md](release-notes-template.md) 写正文并发布**。
 >
 > 发版分支流程：`feature/aax`（或其他 `feature/*`）→ `dev`（PR）→ `prod`（PR，只允许来自 `dev`，由 `branch-gate` 强制）→ 在 `prod` 的合并提交上打 `vX.Y.Z`。**正式 tag 只打在 `prod` 上**，见 [§5](#5-晋升-prod在-prod-上打-tag-触发-releaseyml)；冒烟 tag（§5.1）不受此限。
 >
@@ -10,7 +10,7 @@
 
 ## 0. release.yml 做什么
 
-workflow 分四个 job：版本门禁独立前置，两个平台并行构建，最后由一个 job 统一建 Release。
+workflow 分四个 job：门禁（版本 + `prod` 归属）独立前置，两个平台并行构建，最后由一个 job 统一建 Release。
 
 | job | runner | 动作 | 失败即 job fail？ |
 |---|---|---|---|
@@ -168,7 +168,7 @@ git push -u origin prod
 
 触发后：`gate` 校验版本与 `prod` 归属 → `release` / `release-macos` 并行构建、验证、打包 → `publish` 复验哈希并建 **draft** Release。draft 的正文是自动生成的 PR 列表，按 [release-notes-template.md](release-notes-template.md) 换成双语正文后再把草稿转正式；本版要发 AAX 时，转正式之前先按 §7.3 签名并把 AAX 传上 draft。tag 带 `-<后缀>` 时 draft 已标为 prerelease、不会成为 Latest。
 
-`gate` 会检查 tag 的提交在 `origin/prod` 的历史里，不在、或找不到 `origin/prod` 就红，两个平台都不会开始构建。除 `*-test` 冒烟 tag 外都要过这道检查，带其他后缀的预发布 tag（如 `-rc.1`）也一样。局限：tag 触发时跑的是**被打 tag 那个提交里**的 `release.yml`，打在没有这道检查的旧提交上时它不会生效，所以仍要按第 4 步在 `prod` 的合并提交上打 tag。
+`gate` 会检查 tag 的提交在 `origin/prod` 的历史里，不在、或找不到 `origin/prod` 就红，两个平台都不会开始构建。除 `*-test` 冒烟 tag 外都要过这道检查，带其他后缀的预发布 tag（如 `-rc.1`）也一样。局限有两条：一是只查祖先关系，已晋升的 `dev` 提交也会放行，不能证明 tag 打在 `prod` 的合并提交上；二是 tag 触发时跑的是**被打 tag 那个提交里**的 `release.yml`，打在没有这道检查的旧提交上时它不会生效。所以仍要按第 4 步在 `prod` 的合并提交上打 tag。
 
 ### 5.1 冒烟 tag（`v0.0.0-test`）：首次改动发版链路后必须实跑
 

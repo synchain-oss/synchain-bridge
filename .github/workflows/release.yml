@@ -2,8 +2,8 @@
 # 不设 workflow_dispatch:B08 验收要验证的正是 push: tags: ['v*'] 这个触发器本身,
 # 用 workflow_dispatch 替代实测会被判不合格(07 §B08)。tag 格式 vX.Y.Z(08 §3.4,去 vst- 前缀)。
 #
-# 四段式:gate(版本门禁)→ release / release-macos(两平台并行构建+打包)→ publish(建 draft Release)。
-# 版本门禁独立成 job 并前置:两个平台的构建都在门禁绿了之后才起,tag 打错时不浪费 windows/macOS 分钟数。
+# 四段式:gate(版本 + prod 归属门禁)→ release / release-macos(两平台并行构建+打包)→ publish(建 draft Release)。
+# 门禁独立成 job 并前置:两个平台的构建都在门禁绿了之后才起,tag 打错时不浪费 windows/macOS 分钟数。
 # release / release-macos 另各产出一个未签名 AAX artifact(aax-unsigned-*),它不进 publish:AAX 由维护者
 # 本机 PACE 签名后手工上传到 draft(docs/release.md §7),本 workflow 零 secret、不碰任何签名凭据。
 name: Release
@@ -78,6 +78,7 @@ jobs:
       # ---- 正式 tag 只能打在 prod 上(CLAUDE.md §9 / docs/release.md §5)----
       # *-test 冒烟 tag 可以打在任何分支上,判定与上一步同一个 -cmatch。缺 origin/prod、git 自身报错都按失败处理。
       # tag 触发时跑的是被打 tag 那个提交里的 workflow:打在没有这一步的旧提交上时,这道检查不会生效。
+      # 只查祖先关系:已晋升的 dev 提交也会放行,所以是否打在 prod 的合并提交上仍要人工确认。
       - name: Verify release tag is on prod
         shell: pwsh
         env:
