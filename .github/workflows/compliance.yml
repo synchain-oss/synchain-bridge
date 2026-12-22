@@ -136,7 +136,7 @@ jobs:
         run: node --test scripts/version-mirrors.test.mjs
       - name: AAX signing routes (node:test)
         # 签名脚本只留一种签名身份与一种发布者(#69):移除的参数不再出现,对应的 wraptool flag 也不能经透传参数绕回来。
-        # 只读参数表与源码,不签名、不需要任何凭据;pwsh 与 bash 都是 ubuntu-latest 预装。
+        # 读参数表与源码,并以必定在参数阶段失败的参数启动签名脚本;不签名、不需要任何凭据;pwsh 与 bash 都是 ubuntu-latest 预装。
         run: node --test scripts/sign-aax-routes.test.mjs
       - name: Font name-table RFN check
         # 与本地 gate 3b2 同参。上面两步的 gitleaks 只看文本:woff2 是 brotli 压缩的,

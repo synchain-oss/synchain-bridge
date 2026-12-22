@@ -9,7 +9,7 @@
 //
 // -KeyFile 与 customer number 两条备选路径从没真签过,已移除(#69)。这里守两件事:参数不再存在;
 // 对应的 wraptool 原生 flag 也不能经 -ExtraWraptoolArgs / --extra-arg 绕回来。
-// 只读脚本的参数表与源码,不签名、不碰证书库,任何平台都能跑。
+// 读参数表与源码,另用必定在参数阶段失败的参数启动两个签名脚本;不签名,任何平台都能跑。
 // =============================================================================
 
 import { test } from "node:test";
@@ -30,6 +30,8 @@ const REMOVED_WRAPTOOL_FLAGS = [
   "--customername",
   "--productname",
 ];
+// 短写法(如 -P = --keypassword):两个脚本都要拦的字母,照 wraptool 6.0.1 `help` 的别名表
+const MANAGED_SHORT_FLAGS = [..."apPGWCNUIkio"];
 
 test("sign-aax.ps1:只有 -CertThumbprint / -WcGuid,没有 pfx 与 customer number 参数", () => {
   const r = run("pwsh", [
@@ -66,14 +68,26 @@ test("sign-aax-macos.sh:customer number 参数按未知参数拒收", () => {
   }
 });
 
-test("移除的 wraptool flag 仍在透传参数的拦截表里", () => {
-  for (const [file, re] of [
-    ["scripts/sign-aax.ps1", /^\$ManagedFlagRe\s*=\s*'(.+)'$/m],
-    ["scripts/sign-aax-macos.sh", /^managed_re='(.+)'$/m],
+test("移除的 wraptool flag 仍在透传参数的拦截表里(长写法与短写法)", () => {
+  for (const [file, longRe, shortRe] of [
+    [
+      "scripts/sign-aax.ps1",
+      /^\$ManagedFlagRe\s*=\s*'(.+)'\r?$/m,
+      /^\$ManagedShortFlagRe\s*=\s*'\^-\[(\w+)\]'\r?$/m,
+    ],
+    [
+      "scripts/sign-aax-macos.sh",
+      /^managed_re='(.+)'$/m,
+      /^\s*-\[(\w+)\]\*\) p0_err=/m,
+    ],
   ]) {
-    const m = readFileSync(join(ROOT, file), "utf8").match(re);
-    assert.ok(m, `${file} 里找不到拦截表`);
+    const src = readFileSync(join(ROOT, file), "utf8");
+    const long = src.match(longRe);
+    const short = src.match(shortRe);
+    assert.ok(long && short, `${file} 里找不到拦截表`);
     for (const f of REMOVED_WRAPTOOL_FLAGS)
-      assert.match(f, new RegExp(m[1]), `${file} 没有拦 ${f}`);
+      assert.match(f, new RegExp(long[1]), `${file} 没有拦 ${f}`);
+    for (const c of MANAGED_SHORT_FLAGS)
+      assert.ok(short[1].includes(c), `${file} 没有拦短写法 -${c}`);
   }
 });
