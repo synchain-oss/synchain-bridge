@@ -22,6 +22,10 @@
 - **Claude 评审改用 Opus 5.6**:`claude-review` 由调用方显式传 `model: claude-opus-5-6`,不再用中央默认值,workflow 名改为
   `Claude PR Review (Opus 5.6)`;`review-dispatch`(`/review`)用同一个模型,`claude-code-action` 从 main 上的提交
   (Claude Code 2.1.280)改钉 tag `v1.0.253`(Claude Code 2.1.303,与中央 workflow 相同)。触发面与检查名不变。
+- **`review-dispatch` 的 `claude-code-action` 再升到 `v1.0.298`**(Claude Code 2.1.345,安全修复,见
+  [GHSA-3p87-cmgv-85j2](https://github.com/anthropics/claude-code-action/security/advisories/GHSA-3p87-cmgv-85j2)):
+  新版默认跳过 fork PR,而 `/review` 是 fork PR 唯一的 AI 审查通道,所以显式设 `allow_fork_prs: "true"`;
+  触发条件、模型、提示词与工具边界不变。
 - **发版门禁强制正式 tag 打在 `prod` 上**(#63):`release.yml` 的 `gate` 检查 tag 的提交在 `origin/prod` 的历史里,
   不在或找不到 `origin/prod` 就失败,不再只靠人工核对;`*-test` 冒烟 tag 不受限。
 - **评审提示词去掉不存在的文件**(#66):`claude-review` / `deepseek-review` / `review-dispatch` 不再要求先读本仓没有的
