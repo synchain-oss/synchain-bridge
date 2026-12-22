@@ -240,16 +240,16 @@ pwsh scripts/gates.ps1 -PluginOnly -IncludeAax -BuildDir build-aax
   pwsh scripts/new-selfsigned-codesign-cert.ps1           # 证书留在 Cert:\CurrentUser\My;pfx 备份默认导出到 $env:USERPROFILE\.synchain-signing\
   ```
 
-  记下最后打印的 Thumbprint，签名时用 `-CertThumbprint <指纹>`（推荐：不读 pfx 口令，wraptool 命令行上没有口令）；只有 pfx
-  时用 `-KeyFile <pfx> -LegacySha1Digest`（备选，签名时交互读口令，只能出 SHA1 文件摘要）。pfx 必须放在仓库目录之外（脚本会拒绝仓库内路径），口令只交互输入、不写进任何入库文件。
-- **签名命令**（在 pwsh 7.3+ 会话里、仓库根目录下用 `&` 调用；发布者用 `-WcGuid`，备选 `-CustomerNumber` 加 `-CustomerName`；
+  记下最后打印的 Thumbprint，签名时用 `-CertThumbprint <指纹>`（不读 pfx 口令，wraptool 命令行上没有证书口令）；只有 pfx
+  时先把它导入 `Cert:\CurrentUser\My`，签名脚本不读 pfx。pfx 必须放在仓库目录之外（生成脚本会拒绝仓库内路径），口令只交互输入、不写进任何入库文件。
+- **签名命令**（在 pwsh 7.3+ 会话里、仓库根目录下用 `&` 调用；发布者用 `-WcGuid`；
   `-SignToolPath` 可选，不给就自动找）：
 
   ```powershell
   & ./scripts/sign-aax.ps1 -UnsignedZip <...-win64-UNSIGNED.zip> -SourceRunId <run-id> -CertThumbprint <证书 SHA1 指纹> -WcGuid <wcguid> -DryRun
   ```
 
-  不要用 `pwsh scripts/sign-aax.ps1 ...` 传数组参数（`-ExtraWraptoolArgs`）：在 `pwsh -File` 下数组不会被解析，参数会错位。
+  不要用 `pwsh scripts/sign-aax.ps1 ...` 传数组参数（`-ExtraWraptoolArgs`）：在 `pwsh -File` 下数组不会被解析，会报参数错误。
 - **摘要算法**：默认经 `--explicitsigningoptions` 让 signtool 用 SHA256 文件摘要 + RFC 3161 时间戳（Sectigo）。wraptool 自己的默认是
   SHA1 + 旧式 `/t` 时间戳，`-LegacySha1Digest` 回退到它。后检会核对摘要算法与时间戳形态。细节与实测结论见
   [release.md §7.3 第 4 步](release.md#73-每次发版)，常见报错见 [§7.4 排障表](release.md#74-失败处理)。
