@@ -21,7 +21,8 @@
 
 ## 1. 分支模型与工作流程
 
-- 默认主干 = `dev`;Bridge 主支线 = `feature/extraction`(ADR-013 / J13);AAX 支线 = `feature/aax`(子分支 `feat/AAX-NN-slug`);发布分支 = `prod`(不设 stage)。
+- 默认主干 = `dev`;发布分支 = `prod`(不设 stage)。
+- 每个功能从最新的 `dev` 新开一条主支线 `feature/<name>`;几个功能可以同时各有一条,不设长期共用的主支线。子支线 `feat/<slug>` 从所属的 `feature/<name>` 拉出,做完提 PR 合回同一条。不属于某条主支线的改动,`feat/<slug>` 可以直接从 `dev` 拉出、提 PR 到 `dev`。
 - 晋升链:`feat/*` →(子 PR)`feature/*` → `dev` → `prod`。`prod` 只收本仓 `dev` 的 PR(`branch-gate` 强制,对 fork / 机器人 PR 同样适用),用 merge commit 合并;正式 tag `vX.Y.Z` 只打在 `prod` 的合并提交上(§9、`docs/release.md` §5)。
 - same-repo 只收 `feat/*` / `feature/*`(以及 `dependabot/*`)到 `dev`;子 PR(base = `feature/*`)只跑 review bot `claude-review` 与 `pr-agent-claude`(`pr-agent` 只在 PR → `dev` 运行;`deepseek-review` 只能手动触发),不跑完整 CI(D2)。
 - **fork PR 门禁政策(J31/J41,唯一政策)**：
@@ -40,7 +41,10 @@
 
 ## 3. 评审规则
 
-- 处理完所有 comment,不止 bot 的(D2);子 PR 的 merge 由用户人工审核并亲自执行。
+- 处理完所有 comment,不止 bot 的(D2);合并前自己确认所有 thread 都已 Resolve(`feature/*` 没有分支保护,GitHub 不会拦)。
+- 子 PR(`feat/*` → `feature/<name>`):§2 本地 gates 全过、评论全部处理完、review 干净后可以合入,AI agent 也可以合(仅限本仓分支;fork PR 由维护者合)。
+- 合入 `dev`、`dev` → `prod`、打 tag、改仓库设置,只由维护者做。
+- squash 合并时,提交正文要带 `Signed-off-by:`:GitHub 不会自动加,用 `gh pr merge` 时自己写进 `--body`,否则之后进 `dev` 或 `prod` 的 PR 会被 `branch-gate` 的 DCO 检查拦下。merge commit 免检,但它带进来的每个提交仍要有。
 
 ## 4. 各 Workflow 触发范围一览
 
