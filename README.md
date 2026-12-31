@@ -1,69 +1,64 @@
 **English** | [简体中文](README.zh-CN.md)
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Platform: Windows x64 VST3 + AAX / macOS arm64 VST3 + AU + AAX](https://img.shields.io/badge/platform-Windows%20x64%20%C2%B7%20macOS%20arm64-lightgrey.svg)
+![Platform: Windows x64 VST3 + AAX (Beta) / macOS arm64 VST3 + AU](https://img.shields.io/badge/platform-Windows%20x64%20%C2%B7%20macOS%20arm64-lightgrey.svg)
 
 # Synchain Bridge
 
-> Stream your DAW audio to remote collaborators in real time — the open-source plugin side of the Synchain real-time collaboration platform.
+> Let the people in your online session hear your DAW in their browser while you work.
 
-## What it does
+<p align="center"><img src="docs/images/readme/bridge-panel-en.webp" alt="The Synchain Bridge plugin panel: online, one browser connected, both level meters showing signal" width="420"></p>
+<p align="center"><sub>The Synchain Bridge 1.6.2 panel while connected to a browser. The plugin's own interface with demo data, not a DAW recording.</sub></p>
 
-Synchain Bridge is an **audio plugin** — VST3 on Windows and macOS, Audio Unit (AU) on macOS, and AAX for Avid Pro Tools (Beta: Windows x64 since v1.6.0, macOS arm64 since v1.6.2) — that captures a stereo bus from your DAW and streams it, losslessly as PCM, to remote collaborators over a local WebSocket:
+Meeting apps are made for speech. Their noise suppression, echo cancellation and automatic gain make voices clearer, and they damage music. Synchain Bridge is an audio plugin that takes the sound of a track or bus in your DAW and sends it to your [Synchain](https://www.synchain.ca/) Creative Space room on its own path, without that processing.
 
-```
-DAW → Synchain Bridge (PCM float32) → WebSocket (127.0.0.1) → browser → AudioWorklet → LiveKit Opus → server
-```
+[Website](https://www.synchain.ca/bridge) · [Download](https://www.synchain.ca/download) · [Releases](https://github.com/synchain-oss/synchain-bridge/releases) · [Quick start](#how-it-works)
 
-- **Zero added latency** — audio is sent block-by-block as the DAW delivers it, with no extra accumulation.
-- **Transparent passthrough** — the plugin never alters your DAW mix; a 0–200% master volume applies only to the streamed copy.
-- **Live meters** — L/R peak level (dBFS) reflects the streamed signal.
-- **Glassmorphism WebView UI** — localized in Chinese / English / French, with an editable local port (default `9420`).
+**Status:** the version you can download today is v1.6.0, on [Releases](https://github.com/synchain-oss/synchain-bridge/releases). This page describes 1.6.2, which is not published yet. Pro Tools on macOS is planned and has no download.
 
-> **⚠️ This repository contains only the plugin side; the receiving side is a closed-source SaaS (the Synchain web application).** To actually use it you need a Synchain account and membership in a project — this repo is not a self-hostable server.
+## Why Synchain Bridge
 
-### Architecture: the two bridges
+- **Your mix stays as it is.** The plugin only reads the audio that passes through it. Its volume slider changes the copy that is sent, and the sound in your DAW stays the same.
+- **Sound quality.** From the plugin to your browser the audio is uncompressed. From your browser to the room it travels as stereo Opus at up to 510 kbps.
+- **Little to set up.** The plugin connects to your browser directly, so you do not need a virtual audio cable. Listeners join the room in a browser with their own Synchain account, without installing the plugin.
+- **Your project timing stays the same.** The plugin reports no added latency to the DAW.
+- **You can see that it works.** One panel shows whether a browser is connected, how many are, and the level of what you send. It comes in Chinese, English and French.
+- **Open source, local connections only.** The source is here under GPL-3.0-or-later. The plugin can be reached from your own computer only. Among web pages, it lets in only Synchain's own and local ones. Every release file comes with a SHA-256 checksum.
 
-| | Bridge #1: editor WebView ↔ C++ | Bridge #2: VstBridgeServer ↔ browser |
+## How it works
+
+<p align="center"><img src="docs/images/readme/bridge-path-en.webp" alt="Diagram: your DAW with the plugin, then your browser, then the people in the room" width="100%"></p>
+<p align="center"><sub>How the sound travels: from the plugin in your DAW to your own browser as uncompressed PCM, then to the room as Opus. Illustration; the plugin panel is the real interface with demo data.</sub></p>
+
+1. [Install](#install) the plugin. Then put **Synchain Bridge** on a stereo track or bus in your DAW and click **Start Bridge**.
+2. Open your project's **Synchain Creative Space** in Chrome, Edge or Firefox. The page usually finds the plugin by itself. If the browser asks for access to apps on this device, choose Allow.
+3. Turn on **Broadcast to Room**. Everyone in the room now hears your DAW.
+
+<p align="center"><img src="docs/images/readme/bridge-start-en.gif" alt="Animation: the panel goes from Offline to Waiting to Online after a click on Start Bridge, and the meters start to move" width="420"></p>
+<p align="center"><sub>Click Start Bridge, the plugin waits for the browser, then goes online and the meters move. The plugin's own interface with demo data, not a DAW recording.</sub></p>
+
+If the page does not find the plugin, type the port shown in the plugin (`9420` by default) into the **DAW Bridge** card on the page. The sound goes one way, from your DAW to the room.
+
+## Platforms and status
+
+| Format | System | State |
 |---|---|---|
-| Purpose | Drives the plugin window UI (in-process) | Streams DAW audio to the browser client |
-| Transport | JUCE native integration (`window.__JUCE__`) | Local WebSocket (ixwebsocket, `127.0.0.1`) |
-| Data | Processor atomics (levels/state, not over WebSocket) | PCM binary frames + JSON |
-| Contract | `WebViewEditor.cpp` ↔ `web/bridge.js` | `VstBridgeServer.cpp` ↔ Synchain web app (closed source) |
+| VST3 | Windows 10 / 11, x64 | On Releases since v1.5.0 |
+| VST3 and Audio Unit | macOS 11 or newer, Apple Silicon | On Releases since v1.5.0. Not signed, not notarized |
+| AAX (Beta) for Pro Tools | Windows x64 | On Releases since v1.6.0 |
+| AAX for Pro Tools | macOS | Planned. No file to download yet |
 
-The wire protocol is specified in [`BRIDGE_CONTRACT.md`](BRIDGE_CONTRACT.md).
+You also need:
 
-## Screenshots
+- a Synchain account that is an admin or a member of the project. Everyone in the room needs one, listeners included;
+- Chrome, Edge or Firefox for the Synchain page;
+- on Windows, the Microsoft Edge WebView2 Runtime, which Windows 11 already has.
 
-Synchain Bridge uses a glassmorphism WebView UI (JUCE 8 WebView; WebView2 on Windows, WKWebView on macOS). Screenshots will be published with the first public release. The UI provides:
+Not supported: Intel Macs, hosts that run under Rosetta, AudioSuite and multi-mono in Pro Tools, and streaming during a Pro Tools offline bounce. GarageBand may refuse the Audio Unit, and Safari is expected not to connect. The two "Known limitations" sections below have the details.
 
-- Language switcher (中文 / EN / FR), persisted
-- Status pill (online / offline, pulse dot) + connected client count
-- L/R stereo level meters (dBFS)
-- Sample rate / channels / latency readout
-- Editable local port (default `9420`)
-- Master volume slider 0–200% (stream only)
-- Start / stop streaming + version footer
+**New in 1.6.2**, compared with v1.6.0: new interface fonts, the Chinese characters that were missing from the built-in font, and a fix for a white flash when the window opens on Windows. The pictures on this page show 1.6.2. The full history is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## Requirements
-
-Common to both platforms:
-
-- **CMake** ≥ 3.22
-- **JUCE 8.0.8** — https://github.com/juce-framework/JUCE
-
-Windows:
-
-- **Windows x64** with **Visual Studio 2022** (Desktop development with C++; MSVC v143 + Windows SDK). VS2019 BuildTools (v142) also works.
-- **vcpkg** (a bootstrapped clone; ixwebsocket is pinned by the repo's `vcpkg.json` manifest and installed automatically at configure time — no manual `vcpkg install`)
-- **NuGet CLI** (`nuget.exe` on PATH; CMake fetches `Microsoft.Web.WebView2` at configure time)
-- **Microsoft Edge WebView2 Runtime** (preinstalled on Windows 11; on Windows 10 install the Evergreen runtime)
-
-macOS:
-
-- **macOS 11.0+ (Big Sur) on Apple Silicon — arm64 only**, with **Xcode Command Line Tools** (`xcode-select --install`).
-- **Ninja** (optional; `brew install ninja` — the documented commands use it, but the Xcode and Makefile generators work too).
-- No vcpkg / NuGet / WebView2: ixwebsocket is fetched by CMake at configure time (pinned to a 40-char commit SHA = upstream tag v12.0.1) and the UI runs on the system WKWebView.
+> **This repository holds the plugin only.** The room belongs to the Synchain web app, which is a closed-source service. You cannot host it yourself from this repository.
 
 ## Install
 
@@ -74,11 +69,10 @@ Prebuilt builds for both platforms are on [GitHub Releases](https://github.com/s
 | Windows x64 | `SynchainBridge-VST3-vX.Y.Z-win64.zip` | `Synchain Bridge.vst3` |
 | macOS arm64 | `SynchainBridge-VST3-AU-vX.Y.Z-macos-arm64.zip` | `Synchain Bridge.vst3` + `Synchain Bridge.component` |
 | Windows x64 (Pro Tools) | `SynchainBridge-AAX-vX.Y.Z-win64.zip` | `Synchain Bridge.aaxplugin` (PACE-signed; uploaded to the Release by hand) |
-| macOS arm64 (Pro Tools) | `SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip` | `Synchain Bridge.aaxplugin` (PACE-signed on a Mac; uploaded to the Release by hand) |
 
-Every asset ships a matching `.sha256`. The macOS builds are **Apple Silicon only**; the VST3/AU zip is **neither signed nor notarized**, and the macOS AAX is PACE-signed but not notarized — see [Known limitations on macOS](#known-limitations-on-macos), [Known limitations in Pro Tools (AAX)](#known-limitations-in-pro-tools-aax) and the quarantine steps below.
+Every asset ships a matching `.sha256`. The macOS builds are **Apple Silicon only**, and the VST3/AU zip is **neither signed nor notarized**. See [Known limitations on macOS](#known-limitations-on-macos), [Known limitations in Pro Tools (AAX)](#known-limitations-in-pro-tools-aax) and the quarantine steps below.
 
-The AAX zips (Beta) are attached starting with v1.6.0 for Windows x64 and v1.6.2 for macOS arm64; later releases use the same names with their own version (`SynchainBridge-AAX-vX.Y.Z-win64.zip`, `SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip`). They are PACE-signed by the maintainer on a local machine (the macOS one on a Mac) and added by hand to the release that CI drafts, so they can appear later than the VST3/AU zips of the same release. A file named `*-UNSIGNED.zip` (CI artifacts `aax-unsigned-win64` / `aax-unsigned-macos-arm64`) is the unsigned input to that signing step, **not a release** — retail Pro Tools will not load it.
+The Windows x64 AAX zip (Beta) is attached starting with v1.6.0; later releases use the same name with their own version (`SynchainBridge-AAX-vX.Y.Z-win64.zip`). It is PACE-signed by the maintainer on a local machine and added by hand to the release that CI drafts, so it can appear later than the VST3/AU zips of the same release. A macOS arm64 AAX is planned, and no release has that file yet. Its planned name is `SynchainBridge-AAX-vX.Y.Z-macos-arm64.zip`; it will be PACE-signed on a Mac and not notarized. A file named `*-UNSIGNED.zip` (CI artifacts `aax-unsigned-win64` / `aax-unsigned-macos-arm64`) is the unsigned input to that signing step, **not a release**: retail Pro Tools will not load it.
 
 The plugin uses dedicated manufacturer/plugin codes (`Snch` / `Snb1`), so DAWs see it as an independent plugin. Changing these codes would generate a new VST3 unique ID (and a new AU component identity) and orphan existing projects — **never alter them, on either platform**. AAX uses the same two codes as its manufacturer / product IDs, plus the AAX identifier `com.synchain.bridge` (the same string as the bundle ID), so the same rule applies to AAX.
 
@@ -123,7 +117,7 @@ Remove-Item "$env:CommonProgramW6432\Avid\Audio\Plug-Ins\Synchain Bridge.aaxplug
 Copy-Item "<path>\Synchain Bridge.aaxplugin" "$env:CommonProgramW6432\Avid\Audio\Plug-Ins\" -Recurse -Force
 ```
 
-macOS (Apple Silicon; `ditto`, not `cp -r`, so symlinks and the executable bit survive):
+macOS (Apple Silicon). No release has a macOS AAX file yet, so today these commands apply only to a bundle you built yourself, which loads in Pro Tools Developer only. Use `ditto`, not `cp -r`, so symlinks and the executable bit survive:
 
 ```bash
 sudo rm -rf "/Library/Application Support/Avid/Audio/Plug-Ins/Synchain Bridge.aaxplugin"
@@ -141,8 +135,10 @@ Restart Pro Tools and look the plug-in up by name (**Synchain Bridge**) in an in
 
 ## Known limitations in Pro Tools (AAX)
 
+The points about macOS describe the planned macOS AAX build. No release has that file yet.
+
 - **Mono and stereo inserts only** (mono→mono and stereo→stereo). There is no AudioSuite version and no multi-mono variant.
-- **Offline rendering does not stream.** While Pro Tools renders faster than real time (offline bounce, Track Commit, Freeze) the audio passes through untouched and is neither metered nor streamed; the level meters in the plug-in and the browser drop to silence when the render starts, and live streaming resumes once it ends. This applies to the AAX build only — VST3 / AU behave as before.
+- **Offline rendering does not stream.** While Pro Tools renders faster than real time (offline bounce, Track Commit, Freeze) the audio passes through untouched and is neither metered nor streamed. In v1.6.0 and 1.6.2 the level meters in the plug-in and the browser stay on their last reading during the render; on the `dev` branch they drop to silence when the render starts. Live streaming resumes once the render ends. This applies to the AAX build only — VST3 / AU behave as before.
 - **Dynamic Plug-in Processing may pause the stream.** When no audio reaches the plug-in (for example a muted or silent track), Pro Tools can stop calling it, so streaming can pause until audio flows again.
 - **Latency readout.** JUCE's AAX wrapper always prepares the plug-in with the AAX maximum block size of 1024 samples, so the panel's buffer / latency reading reflects 1024 samples (about 21.3 ms at 48 kHz), not your hardware buffer size.
 - **Windows: reopen the plug-in window after moving it to a display with a different scale.** The window size is matched to the display scaling once, when the window opens. It is not recalculated when you drag the window to another display whose scaling differs; close the plug-in window and open it again there.
@@ -152,22 +148,66 @@ Restart Pro Tools and look the plug-in up by name (**Synchain Bridge**) in an in
 - **Unsigned builds** (anything you build yourself, or a `*-UNSIGNED.zip`) can only be loaded by Pro Tools Developer.
 - **Diagnostics.** The plugin writes event-driven diagnostic lines prefixed `SynchainBridge:`; the ones most useful in Pro Tools are editor opened, a UI-scale resize the host refused, audio settings changed (these three only while the plug-in window is open) and host non-realtime on/off. On Windows, view them with Sysinternals DebugView (Capture Win32) and filter on that prefix; on macOS they go to Pro Tools' standard error, so start Pro Tools from Terminal to see them.
 
-## Quick start
+## Technical overview
 
-1. Load **Synchain Bridge** on a stereo track in your DAW.
-2. Click **Start streaming** — the plugin starts a WebSocket server on `127.0.0.1:9420` (auto-retries `9420–9429` if busy).
-3. Open the Synchain web app, enter a project's Creative Space; if auto-connect fails, enter the port shown by the plugin into the DAW audio bridge panel.
-4. Audio is published to the LiveKit room for collaborators to hear.
+Synchain Bridge is an **audio plugin**: VST3 on Windows and macOS, Audio Unit (AU) on macOS, and AAX for Avid Pro Tools (Beta, Windows x64 since v1.6.0; a macOS arm64 build is planned). It captures a stereo bus from your DAW and sends it as uncompressed PCM over a local WebSocket to the Synchain page in your own browser. The browser encodes it as Opus and publishes it to the room:
 
-**Preview the UI without a DAW** — see `web-preview/` (a standalone mock server for bridge #2; no compile/DAW needed):
-
-```bash
-cd web-preview && npm install
-npm run mock          # starts a mock plugin on ws://localhost:9420 (sends binary PCM frames)
-npm run serve         # serves ../web over http (not file://; ES modules are blocked by CORS)
+```
+DAW → Synchain Bridge (PCM float32) → WebSocket (127.0.0.1) → browser → AudioWorklet → LiveKit Opus → server
 ```
 
+- **Block by block**: audio is sent as the DAW delivers it, with no extra accumulation.
+- **Passthrough**: the plugin does not alter the audio on the DAW track; the 0–200% master volume applies only to the streamed copy.
+- **Meters**: L/R peak level (dBFS) of the streamed signal, with peak hold.
+- **Best-effort delivery**: when a browser stalls, frames are dropped instead of blocking the DAW's audio thread.
+- **Local port**: `9420` by default and editable. If it is busy the plugin tries `9420–9429` and shows the port in use.
+- **Into the room**: stereo Opus, up to 510 kbps by default, adjustable from 192 to 510 kbps in the web app.
+
+### Architecture: the two bridges
+
+| | Bridge #1: editor WebView ↔ C++ | Bridge #2: VstBridgeServer ↔ browser |
+|---|---|---|
+| Purpose | Drives the plugin window UI (in-process) | Streams DAW audio to the browser client |
+| Transport | JUCE native integration (`window.__JUCE__`) | Local WebSocket (ixwebsocket, `127.0.0.1`) |
+| Data | Processor atomics (levels/state, not over WebSocket) | PCM binary frames + JSON |
+| Contract | `WebViewEditor.cpp` ↔ `web/bridge.js` | `VstBridgeServer.cpp` ↔ Synchain web app (closed source) |
+
+The wire protocol is specified in [`BRIDGE_CONTRACT.md`](BRIDGE_CONTRACT.md).
+
+### The plugin window
+
+The window is a WebView page (JUCE 8 WebView; WebView2 on Windows, WKWebView on macOS). It provides:
+
+- Language switcher (中文 / EN / FR), persisted
+- Status pill with three states (offline / waiting / online) and the number of connected clients
+- L/R stereo level meters (dBFS) with peak hold
+- Sample rate / channels / Buffer readout. Buffer is the length of one audio block, not the delay to your listeners
+- Editable local port (default `9420`)
+- Master volume slider 0–200% (stream only)
+- Start Bridge / Stop Bridge button
+- UI scale from 33% to 300%, and the version number in the footer
+
 ## Build from source
+
+### Requirements
+
+Common to both platforms:
+
+- **CMake** ≥ 3.22
+- **JUCE 8.0.8** — https://github.com/juce-framework/JUCE
+
+Windows:
+
+- **Windows x64** with **Visual Studio 2022** (Desktop development with C++; MSVC v143 + Windows SDK). VS2019 BuildTools (v142) also works.
+- **vcpkg** (a bootstrapped clone; ixwebsocket is pinned by the repo's `vcpkg.json` manifest and installed automatically at configure time — no manual `vcpkg install`)
+- **NuGet CLI** (`nuget.exe` on PATH; CMake fetches `Microsoft.Web.WebView2` at configure time)
+- **Microsoft Edge WebView2 Runtime** (preinstalled on Windows 11; on Windows 10 install the Evergreen runtime)
+
+macOS:
+
+- **macOS 11.0+ (Big Sur) on Apple Silicon — arm64 only**, with **Xcode Command Line Tools** (`xcode-select --install`).
+- **Ninja** (optional; `brew install ninja` — the documented commands use it, but the Xcode and Makefile generators work too).
+- No vcpkg / NuGet / WebView2: ixwebsocket is fetched by CMake at configure time (pinned to a 40-char commit SHA = upstream tag v12.0.1) and the UI runs on the system WKWebView.
 
 ### Windows
 
@@ -215,6 +255,16 @@ A build from source is **unsigned**: it loads only in Pro Tools Developer, and t
 
 CI builds the AAX target on both platforms; the packaging scripts check the bundle structure and architecture (x64 PE on Windows, arm64-only on macOS) as part of a packaging smoke test — including a negative check that the signed mode refuses an unsigned bundle — and on push and manual (`workflow_dispatch`) runs the unsigned zip is uploaded as the `aax-unsigned-win64` / `aax-unsigned-macos-arm64` artifact (pull-request runs build a merge commit, so they only run the smoke test). CI does not run pluginval on AAX. Locally, `pwsh scripts/gates.ps1 -IncludeAax` adds the AAX structure and packaging gates on Windows.
 
+### Preview the UI without a DAW
+
+`web-preview/` holds a standalone mock server for bridge #2. With it you can open the plugin UI in a browser without a compiler or a DAW:
+
+```bash
+cd web-preview && npm install
+npm run mock          # starts a mock plugin on ws://localhost:9420 (sends binary PCM frames)
+npm run serve         # serves ../web over http (not file://; ES modules are blocked by CORS)
+```
+
 ## Documentation
 
 - [`BRIDGE_CONTRACT.md`](BRIDGE_CONTRACT.md) — the wire protocol (bridge #1 + bridge #2), frozen contract.
@@ -245,12 +295,9 @@ Avid, Pro Tools and AAX are trademarks or registered trademarks of Avid Technolo
 
 Complete corresponding source for every released binary is available in this repository.
 
-## Related projects
+## More from Synchain
 
-- [SCVB](https://github.com/synchain-oss/scvb) — the Synchain Creative Voice Balance plugins (input/output pair).
-- [Synchain CLI](https://github.com/synchain-oss/synchain-cli) — the command-line interface for Synchain.
-- [synchain.ca](https://synchain.ca) — the Synchain platform.
+Synchain is an all-in-one music and audio production collaboration platform that runs in the browser: [www.synchain.ca](https://www.synchain.ca/). Two related open-source projects:
 
-## Status
-
-Windows x64 (VST3) shipped first. macOS on Apple Silicon (VST3 + AU) has been published since v1.5.0 as a prebuilt Release asset alongside the Windows zip — unsigned and arm64 only; signing/notarization comes in a later release. AAX (Pro Tools, Beta) is available for Windows x64 since v1.6.0 and for macOS arm64 since v1.6.2 — PACE-signed by the maintainer and uploaded by hand. See [`CHANGELOG.md`](CHANGELOG.md) for the version history.
+- [SCVB](https://github.com/synchain-oss/scvb): Synchain Vocal Balancer, automatic pan and level balancing for many vocal tracks.
+- [Synchain CLI](https://github.com/synchain-oss/synchain-cli): manage Synchain projects from the terminal.
