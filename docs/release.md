@@ -198,7 +198,7 @@ git tag -d v0.0.0-test
 ## 6. 发布后
 
 - 正文按 [release-notes-template.md](release-notes-template.md) 写好、逐条核对后，把 draft Release 转正式（public 仓库的 Release 附件才可匿名下载）。要发 AAX 的版本先完成 §7.3；也可以先发 VST3 / AU，事后补传 AAX（§7.4）。
-- 更新两份 README 里写死版本的地方：开头的「状态」行、「1.6.2 相对 v1.6.0 的变化」一段，以及 Pro Tools 已知限制里离线渲染那一条。版本镜像检查管不到这几处。
+- 更新两份 README 里写死版本的地方：开头的「状态」行、面板图的图注（界面有变化时连同 `docs/images/readme/` 的图一起换）、「1.6.2 相对 v1.6.0 的变化」一段，以及 Pro Tools 已知限制里离线渲染那一条。首次发布 macOS AAX 时，另外搜一遍「计划中」/ “planned” 与「没有任何 Release」/ “No release has”，并在安装一节的资产表里加回 macOS AAX 一行。版本镜像检查管不到这几处。
 - 同步下游版本镜像：网页侧（闭源仓库）存在一份下游版本镜像，发版后必须同步（见 [web-client.md](web-client.md)）。
 - VST3 / AU **不签名**（U13）：Windows 的 INSTALL.txt 写明 SmartScreen 提示与「更多信息 → 仍要运行」的引导；macOS 的 INSTALL.txt 写明 `xattr -dr com.apple.quarantine` 两条命令（全局路径要 `sudo`，家目录不要）、AU 缓存重扫，以及 arm64-only / Rosetta 的注意事项。
 - AAX 是唯一例外：由维护者本机用 PACE wraptool 签名（§7）。`INSTALL-AAX.txt` 写明签名说明、Pro Tools 插件目录的安装命令（先删旧版，需要管理员 / `sudo`），macOS 版另写明 arm64-only、未经 Apple 公证、必须去掉隔离属性。
